@@ -16,7 +16,7 @@ public class FilenameHelper {
 	public static final String JOURNALDATA_CSV = "journaldata.csv";
 	public static final String VEDLEGG_CSV = "vedlegg.csv";
 	public static final String KONTOR_CSV = "kontor.csv";
-	public static final String READY_FILE_NAME = "ready.txt";
+	public static final String READY_FILE_NAME = "bdok100_klar.txt";
 
 	public static String getLPFAvvikFilename(Date startTime) {
 		return String.format(BDOK100_AVVIK_LPF_FILENAME_FORMAT, formatDateToSeconds(startTime));
