@@ -131,7 +131,7 @@ public class SftpFileServiceTest {
 	}
 
 	@Test
-	public void shouldMoveRemoteFile() throws Exception {
+	public void shouldMoveRemoteFileIntoInputDirectory() throws Exception {
 		Session<SftpClient.DirEntry> session = mock(Session.class);
 		doAnswer(invocation -> {
 			SessionCallback<SftpClient.DirEntry, Void> callback = invocation.getArgument(0);
@@ -139,11 +139,12 @@ public class SftpFileServiceTest {
 		}).when(remoteFileTemplate).execute(any());
 		when(session.exists(REMOTE_DIRECTORY + "/source.txt")).thenReturn(true);
 		when(session.exists("/")).thenReturn(true);
-		when(session.mkdir("/behandlet")).thenReturn(true);
+		when(session.exists(REMOTE_DIRECTORY)).thenReturn(true);
+		when(session.mkdir(REMOTE_DIRECTORY + "/behandlet")).thenReturn(true);
 
 		service.moveFile("source.txt", "behandlet/source.txt");
 
-		verify(session).rename(REMOTE_DIRECTORY + "/source.txt", "/behandlet/source.txt");
+		verify(session).rename(REMOTE_DIRECTORY + "/source.txt", REMOTE_DIRECTORY + "/behandlet/source.txt");
 	}
 
 	@Test
@@ -236,15 +237,16 @@ public class SftpFileServiceTest {
 			return callback.doInSession(session);
 		}).when(remoteFileTemplate).execute(any());
 		when(session.exists("inbound/source.txt")).thenReturn(true);
-		when(session.mkdir("behandlet")).thenReturn(true);
-		when(session.mkdir("behandlet/bdok100-behandlet-2026")).thenReturn(true);
+		when(session.exists("inbound")).thenReturn(true);
+		when(session.mkdir("inbound/behandlet")).thenReturn(true);
+		when(session.mkdir("inbound/behandlet/bdok100-behandlet-2026")).thenReturn(true);
 		when(session.mkdir("reports")).thenReturn(true);
 		SftpClient.DirEntry uploadedFile = remoteFile("result.txt", 0);
 		when(session.list("reports")).thenReturn(new SftpClient.DirEntry[]{uploadedFile});
 		service.moveFileIfExists("source.txt", "behandlet/bdok100-behandlet-2026/source.txt");
 		service.uploadContent(new ByteArrayInputStream(new byte[0]), "result.txt");
 
-		verify(session).rename("inbound/source.txt", "behandlet/bdok100-behandlet-2026/source.txt");
+		verify(session).rename("inbound/source.txt", "inbound/behandlet/bdok100-behandlet-2026/source.txt");
 		verify(session).write(any(InputStream.class), eq("reports/result.txt"));
 	}
 

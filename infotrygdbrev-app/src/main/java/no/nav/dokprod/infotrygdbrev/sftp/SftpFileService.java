@@ -194,11 +194,6 @@ public class SftpFileService implements PostRunFileTransfer, RemoteReportWriter 
 	}
 
 	private String archivePath(String relativePath) {
-		Path inputDirectory = Path.of(sftpProperties.remoteInputDirectory()).normalize();
-		Path workspaceDirectory = inputDirectory.getParent();
-		if (workspaceDirectory == null) {
-			workspaceDirectory = inputDirectory.isAbsolute() ? inputDirectory : Path.of("");
-		}
-		return workspaceDirectory.resolve(relativePath).toString();
+		return Path.of(sftpProperties.remoteInputDirectory()).normalize().resolve(relativePath).toString();
 	}
 }
