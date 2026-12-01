@@ -20,13 +20,13 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.START_TIME_KEY;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.READY_FILE_NAME;
 import static no.nav.dokprod.infotrygdbrev.common.BDOKCommonBatchInputParameters.CLEAN_KEY;
 
 @Slf4j
 @Service
 public class SftpBatchService {
 
-	public static final String READY_FILE_NAME = "ready.txt";
 	private static final String STARTED_FILE_PREFIX = "started-";
 	private static final String MARKER_FILE_SUFFIX = ".txt";
 
@@ -59,8 +59,6 @@ public class SftpBatchService {
 		if (!remoteFiles.contains(READY_FILE_NAME)) {
 			if (!remoteFiles.isEmpty()) {
 				log.debug("bdok100 found files, but no ready-marker. files: {}", remoteFiles);
-				log.debug("bdok100 lager en ready.txt sjæl yolo");
-				sftpFileService.createEmptyFile(READY_FILE_NAME);
 			} else {
 				Set<String> remoteIncludingDirs = sftpFileService.listBaseDirs();
 				log.debug("bdok100 found no files on sftp: ls: {}", remoteIncludingDirs);

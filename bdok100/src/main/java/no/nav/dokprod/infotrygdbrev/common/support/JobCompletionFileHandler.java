@@ -16,6 +16,7 @@ import java.util.Set;
 import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.START_TIME_KEY;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.JOURNALDATA_CSV;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.LINJEDATA_TXT;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.READY_FILE_NAME;
 import static no.nav.dokprod.infotrygdbrev.common.BDOKCommonBatchInputParameters.CLEAN_KEY;
 
 public class JobCompletionFileHandler implements JobExecutionListener {
@@ -89,7 +90,8 @@ public class JobCompletionFileHandler implements JobExecutionListener {
 	}
 
 	private void moveRemoteInputFiles(String timestampedFolder) {
-		Set.of(JOURNALDATA_CSV, LINJEDATA_TXT).forEach(fileName -> fileTransfer.moveFileIfExists(fileName, timestampedFolder + "/" + fileName));
+		Set.of(JOURNALDATA_CSV, LINJEDATA_TXT, READY_FILE_NAME)
+			.forEach(fileName -> fileTransfer.moveFileIfExists(fileName, timestampedFolder + "/" + fileName));
 	}
 
 	private void uploadDatabaseOutputFiles(long jobInstanceId, Date startTime) {

@@ -29,9 +29,11 @@ import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.START_T
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.JOURNALDATA_CSV;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.LINJEDATA_TXT;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.KONTOR_CSV;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.READY_FILE_NAME;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.VEDLEGG_CSV;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.formatDateToSeconds;
 import static no.nav.dokprod.infotrygdbrev.common.BDOKCommonBatchInputParameters.CLEAN_KEY;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertThrows;
@@ -91,6 +93,7 @@ public class JobCompletionFileHandlerTest {
 		String archive = "behandlet/bdok100-behandlet-" + formatDateToSeconds(new Date(0));
 		verify(fileTransfer).moveFileIfExists(JOURNALDATA_CSV, archive + "/" + JOURNALDATA_CSV);
 		verify(fileTransfer).moveFileIfExists(LINJEDATA_TXT, archive + "/" + LINJEDATA_TXT);
+		verify(fileTransfer).moveFileIfExists(READY_FILE_NAME, archive + "/" + READY_FILE_NAME);
 		verify(fileTransfer, never()).uploadContent(any(InputStream.class), any(String.class));
 		verify(databaseOutputService).deleteForJob(1L);
 		assertFalse(Files.exists(output.resolve("result.txt")));
@@ -137,9 +140,25 @@ public class JobCompletionFileHandlerTest {
 		handler.afterJob(jobExecution);
 
 		var order = inOrder(fileTransfer, databaseOutputService);
+		order.verify(fileTransfer).moveFileIfExists(eq(READY_FILE_NAME), contains("behandlet/"));
 		order.verify(fileTransfer).uploadContent(any(InputStream.class), eq(AvvikType.LINJEPRINTFIL.filename(new Date(0))));
 		order.verify(fileTransfer).uploadContent(any(InputStream.class), eq(AvvikType.REPORT.filename(new Date(0))));
 		order.verify(databaseOutputService).deleteForJob(1L);
+	}
+
+	@Test
+	public void shouldCompleteWhenReadyMarkerDoesNotExist() {
+		JobExecution jobExecution = new JobExecution(1L, new JobInstance(1L, "BDOK100"), new JobParameters());
+		jobExecution.setExitStatus(ExitStatus.COMPLETED);
+		jobExecution.getExecutionContext().put(START_TIME_KEY, new Date(0));
+		addProcessedSteps(jobExecution);
+
+		handler.afterJob(jobExecution);
+
+		verify(fileTransfer).moveFileIfExists(READY_FILE_NAME,
+			"behandlet/bdok100-behandlet-" + formatDateToSeconds(new Date(0)) + "/" + READY_FILE_NAME);
+		verify(databaseOutputService).deleteForJob(1L);
+		assertEquals(ExitStatus.COMPLETED, jobExecution.getExitStatus());
 	}
 
 	@Test
@@ -169,6 +188,7 @@ public class JobCompletionFileHandlerTest {
 		handler.afterJob(jobExecution);
 
 		verify(fileTransfer).moveFileIfExists(eq(JOURNALDATA_CSV), contains("behandlet/"));
+		verify(fileTransfer).moveFileIfExists(eq(READY_FILE_NAME), contains("behandlet/"));
 	}
 
 	@Test
@@ -203,6 +223,7 @@ public class JobCompletionFileHandlerTest {
 		handler.afterJob(jobExecution);
 
 		verify(fileTransfer).moveFileIfExists(JOURNALDATA_CSV, "failed/bdok100-failed-" + formatDateToSeconds(new Date(0)) + "/" + JOURNALDATA_CSV);
+		verify(fileTransfer).moveFileIfExists(READY_FILE_NAME, "failed/bdok100-failed-" + formatDateToSeconds(new Date(0)) + "/" + READY_FILE_NAME);
 		verify(fileTransfer).uploadContent(any(InputStream.class), eq(AvvikType.REPORT.filename(new Date(0))));
 		verify(databaseOutputService, never()).deleteForJob(1L);
 		assertFalse(Files.exists(input.resolve(JOURNALDATA_CSV)));
