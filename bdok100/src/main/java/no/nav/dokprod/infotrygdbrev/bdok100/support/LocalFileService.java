@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Set;
 
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.JOURNALDATA_CSV;
@@ -51,17 +50,6 @@ public class LocalFileService {
 		Files.delete(path);
 	}
 
-	public List<Path> outputFiles() {
-		if (!Files.exists(batchParameters.outputFileLocation())) {
-			return List.of();
-		}
-		try (var files = Files.list(batchParameters.outputFileLocation())) {
-			return files.filter(Files::isRegularFile).toList();
-		} catch (IOException e) {
-			throw new IllegalStateException("Failed to list local BDOK100 output files", e);
-		}
-	}
-
 	public void deleteLocalFiles() {
 		try {
 			for (String fileName : Set.of(JOURNALDATA_CSV, LINJEDATA_TXT)) {
@@ -69,9 +57,6 @@ public class LocalFileService {
 			}
 			for (String fileName : Set.of(KONTOR_CSV, VEDLEGG_CSV)) {
 				Files.deleteIfExists(batchParameters.staticInputFileLocation().resolve(fileName));
-			}
-			for (Path file : outputFiles()) {
-				Files.delete(file);
 			}
 		} catch (IOException e) {
 			throw new IllegalStateException("Failed to delete local BDOK100 files after SFTP upload", e);

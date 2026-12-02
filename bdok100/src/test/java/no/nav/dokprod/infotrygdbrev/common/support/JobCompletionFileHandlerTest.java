@@ -73,9 +73,6 @@ public class JobCompletionFileHandlerTest {
 
 	@Test
 	public void shouldMoveAndCleanLocalFilesWhenCompleted() throws Exception {
-		var output = batchParameters.outputFileLocation();
-		Files.createDirectories(output);
-		Files.writeString(output.resolve("result.txt"), "data");
 		Files.createDirectories(batchParameters.inputFileLocation());
 		Files.writeString(batchParameters.inputFileLocation().resolve(JOURNALDATA_CSV), "journal");
 		Files.writeString(batchParameters.inputFileLocation().resolve(LINJEDATA_TXT), "linje");
@@ -96,7 +93,6 @@ public class JobCompletionFileHandlerTest {
 		verify(fileTransfer).moveFileIfExists(READY_FILE_NAME, archive + "/" + READY_FILE_NAME);
 		verify(fileTransfer, never()).uploadContent(any(InputStream.class), any(String.class));
 		verify(databaseOutputService).deleteForJob(1L);
-		assertFalse(Files.exists(output.resolve("result.txt")));
 		assertFalse(Files.exists(batchParameters.inputFileLocation().resolve(JOURNALDATA_CSV)));
 		assertFalse(Files.exists(batchParameters.inputFileLocation().resolve(LINJEDATA_TXT)));
 		assertFalse(Files.exists(batchParameters.staticInputFileLocation().resolve(KONTOR_CSV)));
@@ -105,10 +101,10 @@ public class JobCompletionFileHandlerTest {
 
 	@Test
 	public void shouldKeepLocalFilesIfUploadFails() throws Exception {
-		Path output = batchParameters.outputFileLocation();
-		Files.createDirectories(output);
-		Path result = output.resolve("result.txt");
-		Files.writeString(result, "data");
+		Path input = batchParameters.inputFileLocation();
+		Files.createDirectories(input);
+		Path journaldata = input.resolve(JOURNALDATA_CSV);
+		Files.writeString(journaldata, "data");
 		JobExecution jobExecution = new JobExecution(1L, new JobInstance(1L, "BDOK100"), new JobParameters());
 		jobExecution.setExitStatus(ExitStatus.COMPLETED);
 		jobExecution.getExecutionContext().put(START_TIME_KEY, new Date(0));
@@ -120,7 +116,7 @@ public class JobCompletionFileHandlerTest {
 
 		assertThrows(IllegalStateException.class, () -> handler.afterJob(jobExecution));
 
-		assertTrue(Files.exists(result));
+		assertTrue(Files.exists(journaldata));
 		assertTrue(jobExecution.getStatus() == BatchStatus.FAILED);
 		assertTrue(jobExecution.getExitStatus().getExitCode().equals(ExitStatus.FAILED.getExitCode()));
 		assertFalse(jobExecution.getFailureExceptions().isEmpty());
@@ -209,9 +205,6 @@ public class JobCompletionFileHandlerTest {
 		Path input = batchParameters.inputFileLocation();
 		Files.createDirectories(input);
 		Files.writeString(input.resolve(JOURNALDATA_CSV), "data");
-		Path output = batchParameters.outputFileLocation();
-		Files.createDirectories(output);
-		Files.writeString(output.resolve("error.txt"), "error");
 		JobExecution jobExecution = new JobExecution(1L, new JobInstance(1L, "BDOK100"), new JobParameters());
 		jobExecution.setStatus(BatchStatus.FAILED);
 		jobExecution.setExitStatus(ExitStatus.FAILED);
@@ -227,7 +220,6 @@ public class JobCompletionFileHandlerTest {
 		verify(fileTransfer).uploadContent(any(InputStream.class), eq(AvvikType.REPORT.filename(new Date(0))));
 		verify(databaseOutputService, never()).deleteForJob(1L);
 		assertFalse(Files.exists(input.resolve(JOURNALDATA_CSV)));
-		assertFalse(Files.exists(output.resolve("error.txt")));
 	}
 
 	@Test
