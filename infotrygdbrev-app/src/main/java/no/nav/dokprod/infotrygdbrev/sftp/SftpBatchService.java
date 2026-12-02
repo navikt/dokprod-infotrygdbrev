@@ -9,7 +9,6 @@ import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.JobExecutionException;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -21,13 +20,13 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.START_TIME_KEY;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.READY_FILE_NAME;
 import static no.nav.dokprod.infotrygdbrev.common.BDOKCommonBatchInputParameters.CLEAN_KEY;
 
 @Slf4j
 @Service
 public class SftpBatchService {
 
-	public static final String READY_FILE_NAME = "ready.txt";
 	private static final String STARTED_FILE_PREFIX = "started-";
 	private static final String MARKER_FILE_SUFFIX = ".txt";
 
@@ -53,15 +52,15 @@ public class SftpBatchService {
 
 	@Scheduled(cron = "${dokprod.infotrygdbrev.batch.cron}")
 	public Optional<JobExecution> startBatchIfReady() throws JobExecutionException {
-		Set<String> remoteFiles = sftpFileService.listFiles();
-		log.debug("bdok100 found files. files: {}", remoteFiles);
+		Set<String> basedirs = sftpFileService.listBaseDirs();
+		Set<String> remoteFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory());
+		Set<String> remoteOutputFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteOutputDirectory());
+		log.debug("bdok100 found files. dirs: {} files: {} {}", basedirs, remoteFiles, remoteOutputFiles);
 		if (!remoteFiles.contains(READY_FILE_NAME)) {
 			if (!remoteFiles.isEmpty()) {
 				log.debug("bdok100 found files, but no ready-marker. files: {}", remoteFiles);
-				log.debug("bdok100 lager en ready.txt sjæl yolo");
-				sftpFileService.createEmptyFile(READY_FILE_NAME);
 			} else {
-				Set<String> remoteIncludingDirs = sftpFileService.listFiles();
+				Set<String> remoteIncludingDirs = sftpFileService.listBaseDirs();
 				log.debug("bdok100 found no files on sftp: ls: {}", remoteIncludingDirs);
 			}
 			return Optional.empty();

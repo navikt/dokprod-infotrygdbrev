@@ -21,9 +21,6 @@ public class Bdok100BatchParameterExecutionContextPopulatorTest {
 			new Bdok100BatchParameterExecutionContextPopulator(new Bdok100BatchParameters(
 					Path.of("input"),
 					Path.of("static"),
-					Path.of("output"),
-					Path.of("failed"),
-					Path.of("behandlet"),
 					2,
 					10));
 

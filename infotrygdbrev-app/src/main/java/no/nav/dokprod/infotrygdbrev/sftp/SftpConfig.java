@@ -1,6 +1,9 @@
 package no.nav.dokprod.infotrygdbrev.sftp;
 
 import no.nav.dokprod.infotrygdbrev.bdok100.config.DokprodInfotrygdbrevProperties;
+import no.nav.dokprod.infotrygdbrev.bdok100.support.LocalFileService;
+import no.nav.dokprod.infotrygdbrev.bdok100.support.DatabaseOutputService;
+import no.nav.dokprod.infotrygdbrev.common.support.JobCompletionFileHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.FileSystemResource;
@@ -9,6 +12,16 @@ import org.springframework.integration.sftp.session.SftpRemoteFileTemplate;
 
 @Configuration
 public class SftpConfig {
+
+	@Bean
+	JobCompletionFileHandler jobCompletionFileHandler(SftpFileService sftpFileService,
+													  LocalFileService localFileService,
+													  DatabaseOutputService databaseOutputService,
+													  DokprodInfotrygdbrevProperties properties) {
+		var sftp = properties.sftp();
+		return new JobCompletionFileHandler(sftpFileService, localFileService, databaseOutputService,
+			sftp.remoteProcessedDirectory(), sftp.remoteFailedDirectory());
+	}
 
 	@Bean
 	DefaultSftpSessionFactory sftpSessionFactory(DokprodInfotrygdbrevProperties dokprodInfotrygdbrevProperties) {

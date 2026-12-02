@@ -1,101 +1,115 @@
 package no.nav.dokprod.infotrygdbrev.common.support;
 
-import lombok.extern.slf4j.Slf4j;
-import lombok.val;
-import no.nav.brevogarkiv.batch.common.CommonBatchInputParameters;
 import no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper;
-import no.nav.dokprod.infotrygdbrev.bdok100.config.Bdok100BatchParameters;
-import no.nav.dokprod.infotrygdbrev.common.BDOKCommonBatchInputParameters;
+import no.nav.dokprod.infotrygdbrev.bdok100.support.DatabaseOutputService;
+import no.nav.dokprod.infotrygdbrev.bdok100.support.LocalFileService;
+import org.springframework.batch.core.BatchStatus;
+import org.springframework.batch.core.ExitStatus;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.parameters.JobParameter;
 import org.springframework.batch.core.listener.JobExecutionListener;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Date;
+import java.util.Set;
 
-/**
- * Moves files on job completion
- */
-@Slf4j
+import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.START_TIME_KEY;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.JOURNALDATA_CSV;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.LINJEDATA_TXT;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.READY_FILE_NAME;
+import static no.nav.dokprod.infotrygdbrev.common.BDOKCommonBatchInputParameters.CLEAN_KEY;
+
 public class JobCompletionFileHandler implements JobExecutionListener {
 
 	private static final String WARNING = "WARNING";
 	private static final String COMPLETED = "COMPLETED";
 	private static final String STOPPED = "STOPPED";
+	private final PostRunFileTransfer fileTransfer;
+	private final LocalFileService localFileService;
+	private final DatabaseOutputService databaseOutputService;
+	private final String processedDirectory;
+	private final String failedDirectory;
 
-	protected Path inputFolder;
-	protected Path behandletFolder;
-	protected Path failedFolder;
-	protected Path workspaceFolder;
-
-	protected Date startTime;
-	private String jobName;
-
-	public JobCompletionFileHandler(Bdok100BatchParameters bdok100BatchParameters) {
-		inputFolder = bdok100BatchParameters.inputFileLocation();
-		behandletFolder = bdok100BatchParameters.behandletFileLocation();
-		failedFolder = bdok100BatchParameters.failedFileLocation();
+	public JobCompletionFileHandler(PostRunFileTransfer fileTransfer, LocalFileService localFileService,
+									DatabaseOutputService databaseOutputService,
+									String processedDirectory, String failedDirectory) {
+		this.fileTransfer = fileTransfer;
+		this.localFileService = localFileService;
+		this.databaseOutputService = databaseOutputService;
+		this.processedDirectory = processedDirectory;
+		this.failedDirectory = failedDirectory;
 	}
 
 	@Override
 	public void afterJob(JobExecution jobExecution) {
-		startTime = (Date) jobExecution.getExecutionContext().get(CommonBatchInputParameters.START_TIME_KEY);
-		jobName = jobExecution.getJobInstance().getJobName().toLowerCase();
-		// If input validation failed we exit
 		if (jobExecution.getStepExecutions().size() <= 1) {
-			log.info("Input validation failed, not moving files");
 			return;
 		}
-
-		JobParameter<Boolean> cleanKeyParameter = (JobParameter<Boolean>) jobExecution.getJobParameters().getParameter(BDOKCommonBatchInputParameters.CLEAN_KEY);
-		Boolean cleanOnly = cleanKeyParameter != null && cleanKeyParameter.value();
-		if (cleanOnly) {
-			return;
-		}
-		switch (jobExecution.getExitStatus().getExitCode()) {
-			case COMPLETED:
-			case WARNING:
-				ok();
-				break;
-			case STOPPED:
-				// Do nothing with files
-				break;
-			default:
-				fail();
-		}
-	}
-
-	protected void ok() {
-		log.info("Job completed ok, moving files to " + behandletFolder.toString());
-		move(inputFolder, behandletFolder, "behandlet");
-	}
-
-	protected void fail() {
-		log.info("Job failed, moving files to " + failedFolder.toString());
-		move(inputFolder, failedFolder, "failed");
-	}
-
-	protected int move(Path fromFolder, Path toFolder, String targetName) {
-		Path timeStampedFolder = toFolder.resolve(getJobName() + "-" + targetName + "-" + FilenameHelper.formatDateToSeconds(startTime));
-		int counter = 0;
-		try (val files = Files.newDirectoryStream(fromFolder)) {
-			Files.createDirectory(timeStampedFolder);
-			for (Path file : files) {
-				if (!Files.isDirectory(file)) {
-					counter++;
-					Files.move(file, timeStampedFolder.resolve(file.getFileName().toString()));
-				}
+		try {
+			if (isCleanOnly(jobExecution)) {
+				return;
 			}
-		} catch (IOException e) {
-			throw new RuntimeException("Error moving inputFiles to " + targetName, e);
+			switch (jobExecution.getExitStatus().getExitCode()) {
+				case COMPLETED:
+				case WARNING:
+					ok(jobExecution);
+					break;
+				case STOPPED:
+					break;
+				default:
+					fail(jobExecution);
+			}
+		} catch (RuntimeException e) {
+			jobExecution.setStatus(BatchStatus.FAILED);
+			jobExecution.setExitStatus(ExitStatus.FAILED.addExitDescription(e));
+			jobExecution.addFailureException(e);
+			throw e;
 		}
-		return counter;
 	}
 
-	private String getJobName() {
-		return jobName;
+	private void ok(JobExecution jobExecution) {
+		finalizeFiles(jobExecution, processedDirectory);
+		databaseOutputService.deleteForJob(jobExecution.getJobInstance().getId());
 	}
 
+	private void fail(JobExecution jobExecution) {
+		finalizeFiles(jobExecution, failedDirectory);
+	}
+
+	private void finalizeFiles(JobExecution jobExecution, String targetDirectory) {
+		Date startTime = (Date) jobExecution.getExecutionContext().get(START_TIME_KEY);
+		String timestampedFolder = Path.of(targetDirectory)
+			.resolve(jobExecution.getJobInstance().getJobName().toLowerCase()
+				+ "-" + Path.of(targetDirectory).getFileName() + "-" + FilenameHelper.formatDateToSeconds(startTime))
+			.toString();
+
+		moveRemoteInputFiles(timestampedFolder);
+		uploadDatabaseOutputFiles(jobExecution.getJobInstance().getId(), startTime);
+		deleteLocalFiles();
+	}
+
+	private boolean isCleanOnly(JobExecution jobExecution) {
+		JobParameter<Boolean> cleanOnlyParameter = (JobParameter<Boolean>) jobExecution.getJobParameters().getParameter(CLEAN_KEY);
+		return cleanOnlyParameter != null && cleanOnlyParameter.value();
+	}
+
+	private void moveRemoteInputFiles(String timestampedFolder) {
+		Set.of(JOURNALDATA_CSV, LINJEDATA_TXT, READY_FILE_NAME)
+			.forEach(fileName -> fileTransfer.moveFileIfExists(fileName, timestampedFolder + "/" + fileName));
+	}
+
+	private void uploadDatabaseOutputFiles(long jobInstanceId, Date startTime) {
+		for (var type : databaseOutputService.filesForJob(jobInstanceId)) {
+			try (var content = databaseOutputService.openStream(jobInstanceId, type)) {
+				fileTransfer.uploadContent(content, type.filename(startTime));
+			} catch (IOException e) {
+				throw new IllegalStateException("Failed to upload BDOK100 output " + type, e);
+			}
+		}
+	}
+
+	private void deleteLocalFiles() {
+		localFileService.deleteLocalFiles();
+	}
 }

@@ -8,11 +8,8 @@ import org.springframework.stereotype.Component;
 import java.util.Date;
 
 import static java.util.Objects.requireNonNull;
-import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.BEHANDLET_FILE_LOCATION_KEY;
-import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.FAILED_FILE_LOCATION_KEY;
 import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.INPUT_FILE_LOCATION_KEY;
 import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.MAX_FAILURES;
-import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.OUTPUT_FILE_LOCATION_KEY;
 import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.START_TIME_KEY;
 import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.WORK_UNIT_KEY;
 import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.STATIC_INPUT_FILE_LOCATION_KEY;
@@ -38,9 +35,6 @@ public class Bdok100BatchParameterExecutionContextPopulator implements JobExecut
 	private void putParametersOnContext(ExecutionContext jobExecutionContext, Date startTime) {
 		jobExecutionContext.put(INPUT_FILE_LOCATION_KEY, bdok100BatchParameters.inputFileLocation());
 		jobExecutionContext.put(STATIC_INPUT_FILE_LOCATION_KEY, bdok100BatchParameters.staticInputFileLocation());
-		jobExecutionContext.put(OUTPUT_FILE_LOCATION_KEY, bdok100BatchParameters.outputFileLocation());
-		jobExecutionContext.put(BEHANDLET_FILE_LOCATION_KEY, bdok100BatchParameters.behandletFileLocation());
-		jobExecutionContext.put(FAILED_FILE_LOCATION_KEY, bdok100BatchParameters.failedFileLocation());
 		jobExecutionContext.putLong(MAX_FAILURES, bdok100BatchParameters.maxFailures());
 		jobExecutionContext.putLong(WORK_UNIT_KEY, bdok100BatchParameters.workUnit());
 		jobExecutionContext.put(START_TIME_KEY, startTime);
