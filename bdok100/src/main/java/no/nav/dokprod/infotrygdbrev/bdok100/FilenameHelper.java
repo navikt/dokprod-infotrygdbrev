@@ -4,7 +4,6 @@ import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.BDOK100_AVVI
 import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.BDOK100_AVVIK_JFF_FILENAME_FORMAT;
 import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.BDOK100_AVVIK_LPF_FILENAME_FORMAT;
 import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.BDOK100_KONTROLLRAPPORT_FILENAME_FORMAT;
-import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.BDOK100_OUT_XML_FILENAME_FORMAT;
 import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.FILE_DATE_FORMAT;
 import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.FILE_DATE_FORMAT_MS;
 

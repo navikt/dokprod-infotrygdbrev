@@ -99,13 +99,4 @@ public class InputValidationStepTest extends AbstractBdok100StepTest {
 		assertThat(jobExecution.getExitStatus().getExitCode(), is(ExitStatus.FAILED.getExitCode()));
 		assertThat(jobExecution.getExitStatus().toString(), containsString(FilenameHelper.VEDLEGG_CSV));
 	}
-
-	@Test
-	public void shouldIgnoreMissingLocalOutputDirectories() throws Exception {
-		Files.delete(workspace.behandlet());
-		Files.delete(workspace.failed());
-		Files.delete(workspace.output());
-		JobExecution jobExecution = launchStep(STEP_NAME, getDefaultBdok100JobParameters(), getJobExecutionContext());
-		assertThat(jobExecution.getExitStatus(), is(ExitStatus.COMPLETED));
-	}
 }

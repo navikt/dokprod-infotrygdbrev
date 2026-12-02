@@ -38,9 +38,6 @@ public class SftpToLocalFileStagingServiceTest {
 		batchParameters = new Bdok100BatchParameters(
 				root.resolve("input"),
 				root.resolve("static"),
-				root.resolve("output"),
-				root.resolve("failed"),
-				root.resolve("behandlet"),
 				2,
 				10);
 		service = new SftpToLocalFileStagingService(sftpFileService, new LocalFileService(batchParameters));
@@ -59,9 +56,6 @@ public class SftpToLocalFileStagingServiceTest {
 		assertTrue(Files.notExists(staleStaticInput));
 		assertTrue(Files.isDirectory(batchParameters.inputFileLocation()));
 		assertTrue(Files.isDirectory(batchParameters.staticInputFileLocation()));
-		assertTrue(Files.notExists(batchParameters.outputFileLocation()));
-		assertTrue(Files.notExists(batchParameters.failedFileLocation()));
-		assertTrue(Files.notExists(batchParameters.behandletFileLocation()));
 	}
 
 	@Test

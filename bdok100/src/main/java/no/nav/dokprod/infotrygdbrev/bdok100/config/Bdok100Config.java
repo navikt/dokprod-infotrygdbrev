@@ -76,9 +76,6 @@ public class Bdok100Config {
 
 	public static final Path INPUT_FILE_LOCATION_VALUE = WORK_DIRECTORY.resolve("input");
 	public static final Path STATIC_INPUT_FILE_LOCATION_VALUE = WORK_DIRECTORY.resolve("static");
-	public static final Path OUTPUT_FILE_LOCATION_VALUE = WORK_DIRECTORY.resolve("output");
-	public static final Path FAILED_FILE_LOCATION_VALUE = WORK_DIRECTORY.resolve("failed");
-	public static final Path BEHANDLET_FILE_LOCATION_VALUE = WORK_DIRECTORY.resolve("behandlet");
 
 
 	@Bean
@@ -199,7 +196,7 @@ public class Bdok100Config {
 
 	@Bean
 	Bdok100BatchParameters bdok100BatchParameterProvider(DokprodInfotrygdbrevProperties dokprodInfotrygdbrevProperties) {
-		return new Bdok100BatchParameters(INPUT_FILE_LOCATION_VALUE, STATIC_INPUT_FILE_LOCATION_VALUE, OUTPUT_FILE_LOCATION_VALUE, FAILED_FILE_LOCATION_VALUE, BEHANDLET_FILE_LOCATION_VALUE, 2, dokprodInfotrygdbrevProperties.maxFailures());
+		return new Bdok100BatchParameters(INPUT_FILE_LOCATION_VALUE, STATIC_INPUT_FILE_LOCATION_VALUE, 2, dokprodInfotrygdbrevProperties.maxFailures());
 	}
 
 	// // batchens parametre (fra confluence)                                          // fremover
@@ -208,10 +205,7 @@ public class Bdok100Config {
 	// progressInterval        // standard // hvor ofte logges progress   // optional  // droppes
 	// inputFileLocation       // bdok100  // inputfiler                  // påkrevd   // statisk / fra sftp
 	// staticInputFileLocation // bdok100  // statiske inputfiler         // påkrevd   // statisk / fra sftp
-	// outputFileLocation      // bdok100  // rapporter output            // påkrevd   // statisk
 	// maxFailures             // bdok100  // max feil før jobb avbrytes  // påkrevd   // fra config
-	// failedFileLocation      // bdok100  // Metabatch BMF001 fail       // påkrevd   // statisk
-	// behandletFileLocation   // bdok100  // Metabatch BMF001 success    // påkrevd   // statisk
 	// skipClean               // bdok100  // ikke rydd etter kjøring     // optional  // fra config?
 	// clean                   // bdok100  // rydd arbeidstab., ikke kjør // optional  // fra config?
 

@@ -2,10 +2,10 @@ package no.nav.dokprod.infotrygdbrev.common.support;
 
 import java.io.InputStream;
 
-/** Target paths are relative to the parent of the remote input directory. */
+/** Relative target paths are resolved from the SFTP login directory. */
 public interface PostRunFileTransfer {
 
-	boolean moveFileIfExists(String sourceFileName, String targetRelativePath);
+	boolean moveFileIfExists(String sourceFileName, String targetPath);
 
 	void uploadContent(InputStream content, String fileName);
 }

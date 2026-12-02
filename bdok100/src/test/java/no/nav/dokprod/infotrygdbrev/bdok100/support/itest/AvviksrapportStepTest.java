@@ -63,7 +63,6 @@ public class AvviksrapportStepTest extends AbstractBdok100StepTest {
 		try (var stream = databaseOutputService.openStream(jobExecution.getJobInstance().getId(), AvvikType.REPORT)) {
 			outputFileAsString = new String(stream.readAllBytes(), Bdok100Constants.BDOK100_OUTPUT_CHARSET);
 		}
-		assertThat(workspace.output().toFile().list().length, is(0));
 		assertThat(outputFileAsString, containsString("ArkivID = ODIQ013010900000 Brev feilet, Something is wrong"));
 		assertThat(outputFileAsString, containsString("ArkivID = ODIQ013010900001 Brev feilet, Something is even more wrong"));
 	}

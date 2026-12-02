@@ -52,6 +52,8 @@ public class SftpFileServiceTest {
 						"known-hosts",
 						remoteInputDirectory,
 						remoteOutputDirectory,
+						"behandlet",
+						"failed",
 						Duration.ofSeconds(30)),
 						new DokprodInfotrygdbrevProperties.ServiceUser("", ""),
 				false,
@@ -128,23 +130,6 @@ public class SftpFileServiceTest {
 		assertThrows(
 				IllegalStateException.class,
 				() -> service.deleteFile("started.txt"));
-	}
-
-	@Test
-	public void shouldMoveRemoteFileIntoInputDirectory() throws Exception {
-		Session<SftpClient.DirEntry> session = mock(Session.class);
-		doAnswer(invocation -> {
-			SessionCallback<SftpClient.DirEntry, Void> callback = invocation.getArgument(0);
-			return callback.doInSession(session);
-		}).when(remoteFileTemplate).execute(any());
-		when(session.exists(REMOTE_DIRECTORY + "/source.txt")).thenReturn(true);
-		when(session.exists("/")).thenReturn(true);
-		when(session.exists(REMOTE_DIRECTORY)).thenReturn(true);
-		when(session.mkdir(REMOTE_DIRECTORY + "/behandlet")).thenReturn(true);
-
-		service.moveFile("source.txt", "behandlet/source.txt");
-
-		verify(session).rename(REMOTE_DIRECTORY + "/source.txt", REMOTE_DIRECTORY + "/behandlet/source.txt");
 	}
 
 	@Test
@@ -237,16 +222,18 @@ public class SftpFileServiceTest {
 			return callback.doInSession(session);
 		}).when(remoteFileTemplate).execute(any());
 		when(session.exists("inbound/source.txt")).thenReturn(true);
-		when(session.exists("inbound")).thenReturn(true);
-		when(session.mkdir("inbound/behandlet")).thenReturn(true);
-		when(session.mkdir("inbound/behandlet/bdok100-behandlet-2026")).thenReturn(true);
+		when(session.mkdir("archive")).thenReturn(true);
+		when(session.mkdir("archive/behandlet")).thenReturn(true);
+		when(session.mkdir("archive/behandlet/bdok100-behandlet-2026")).thenReturn(true);
 		when(session.mkdir("reports")).thenReturn(true);
 		SftpClient.DirEntry uploadedFile = remoteFile("result.txt", 0);
 		when(session.list("reports")).thenReturn(new SftpClient.DirEntry[]{uploadedFile});
-		service.moveFileIfExists("source.txt", "behandlet/bdok100-behandlet-2026/source.txt");
+		service.moveFileIfExists("source.txt", "archive/behandlet/bdok100-behandlet-2026/source.txt");
 		service.uploadContent(new ByteArrayInputStream(new byte[0]), "result.txt");
 
-		verify(session).rename("inbound/source.txt", "inbound/behandlet/bdok100-behandlet-2026/source.txt");
+		verify(session).rename("inbound/source.txt", "archive/behandlet/bdok100-behandlet-2026/source.txt");
+		verify(session).mkdir("archive");
+		verify(session).mkdir("archive/behandlet");
 		verify(session).write(any(InputStream.class), eq("reports/result.txt"));
 	}
 

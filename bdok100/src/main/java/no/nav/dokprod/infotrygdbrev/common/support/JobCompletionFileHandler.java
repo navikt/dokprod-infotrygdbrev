@@ -10,6 +10,7 @@ import org.springframework.batch.core.job.parameters.JobParameter;
 import org.springframework.batch.core.listener.JobExecutionListener;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Date;
 import java.util.Set;
 
@@ -24,18 +25,20 @@ public class JobCompletionFileHandler implements JobExecutionListener {
 	private static final String WARNING = "WARNING";
 	private static final String COMPLETED = "COMPLETED";
 	private static final String STOPPED = "STOPPED";
-	private static final String BEHANDLET_DIRECTORY_NAME = "behandlet";
-	private static final String FAILED_DIRECTORY_NAME = "failed";
-
 	private final PostRunFileTransfer fileTransfer;
 	private final LocalFileService localFileService;
 	private final DatabaseOutputService databaseOutputService;
+	private final String processedDirectory;
+	private final String failedDirectory;
 
 	public JobCompletionFileHandler(PostRunFileTransfer fileTransfer, LocalFileService localFileService,
-									DatabaseOutputService databaseOutputService) {
+									DatabaseOutputService databaseOutputService,
+									String processedDirectory, String failedDirectory) {
 		this.fileTransfer = fileTransfer;
 		this.localFileService = localFileService;
 		this.databaseOutputService = databaseOutputService;
+		this.processedDirectory = processedDirectory;
+		this.failedDirectory = failedDirectory;
 	}
 
 	@Override
@@ -66,18 +69,20 @@ public class JobCompletionFileHandler implements JobExecutionListener {
 	}
 
 	private void ok(JobExecution jobExecution) {
-		finalizeFiles(jobExecution, BEHANDLET_DIRECTORY_NAME);
+		finalizeFiles(jobExecution, processedDirectory);
 		databaseOutputService.deleteForJob(jobExecution.getJobInstance().getId());
 	}
 
 	private void fail(JobExecution jobExecution) {
-		finalizeFiles(jobExecution, FAILED_DIRECTORY_NAME);
+		finalizeFiles(jobExecution, failedDirectory);
 	}
 
 	private void finalizeFiles(JobExecution jobExecution, String targetDirectory) {
 		Date startTime = (Date) jobExecution.getExecutionContext().get(START_TIME_KEY);
-		String timestampedFolder = targetDirectory + "/" + jobExecution.getJobInstance().getJobName().toLowerCase()
-			+ "-" + targetDirectory + "-" + FilenameHelper.formatDateToSeconds(startTime);
+		String timestampedFolder = Path.of(targetDirectory)
+			.resolve(jobExecution.getJobInstance().getJobName().toLowerCase()
+				+ "-" + Path.of(targetDirectory).getFileName() + "-" + FilenameHelper.formatDateToSeconds(startTime))
+			.toString();
 
 		moveRemoteInputFiles(timestampedFolder);
 		uploadDatabaseOutputFiles(jobExecution.getJobInstance().getId(), startTime);

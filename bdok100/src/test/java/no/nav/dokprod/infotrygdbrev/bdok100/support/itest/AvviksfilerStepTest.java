@@ -132,7 +132,6 @@ public class AvviksfilerStepTest extends AbstractBdok100StepTest {
 			throw new IllegalStateException(e);
 		}
 		assertThat(journaldataOutput, matcher);
-		assertThat(workspace.output().toFile().list().length, is(0));
 	}
 
 	private ExecutionContext getExecutionContext() throws Exception {

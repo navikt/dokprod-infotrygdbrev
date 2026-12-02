@@ -16,8 +16,11 @@ public class SftpConfig {
 	@Bean
 	JobCompletionFileHandler jobCompletionFileHandler(SftpFileService sftpFileService,
 													  LocalFileService localFileService,
-													  DatabaseOutputService databaseOutputService) {
-		return new JobCompletionFileHandler(sftpFileService, localFileService, databaseOutputService);
+													  DatabaseOutputService databaseOutputService,
+													  DokprodInfotrygdbrevProperties properties) {
+		var sftp = properties.sftp();
+		return new JobCompletionFileHandler(sftpFileService, localFileService, databaseOutputService,
+			sftp.remoteProcessedDirectory(), sftp.remoteFailedDirectory());
 	}
 
 	@Bean

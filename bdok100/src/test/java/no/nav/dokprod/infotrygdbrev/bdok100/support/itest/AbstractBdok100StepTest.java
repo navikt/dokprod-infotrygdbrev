@@ -69,7 +69,6 @@ public abstract class AbstractBdok100StepTest extends AbstractBdok100BatchTest {
 	protected ExecutionContext getJobExecutionContext() throws Exception {
 		ExecutionContext executionContext = getDefaultCommonJobExecutionContext();
 		executionContext.putLong(CommonBatchInputParameters.WORK_UNIT_KEY, 2L);
-		executionContext.put(CommonBatchInputParameters.OUTPUT_FILE_LOCATION_KEY, workspace.output());
 		executionContext.putLong(CommonBatchInputParameters.MAX_FAILURES, 2L);
 		maxFailuresChunkListener.setMaxFailures(2);
 

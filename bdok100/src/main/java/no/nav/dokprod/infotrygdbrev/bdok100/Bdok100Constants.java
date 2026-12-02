@@ -17,7 +17,6 @@ public final class Bdok100Constants {
 
 	public static final String STATIC_INPUT_FILE_LOCATION_KEY = "staticInputFileLocation";
 
-	public static final String BDOK100_OUT_XML_FILENAME_FORMAT = "BDOK100_output_%s_%s.xml";
 	public static final String BDOK100_KONTROLLRAPPORT_FILENAME_FORMAT = "BDOK100_kontrollrapport_%s_%s.txt";
 
 	public static final String BDOK100_AVVIK_LPF_FILENAME_FORMAT = "BDOK100_avvik_LPF_%s.txt";

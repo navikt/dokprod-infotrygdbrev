@@ -61,9 +61,6 @@ public class SftpBatchServiceTest {
 		batchParameters = new Bdok100BatchParameters(
 				root.resolve("input"),
 				root.resolve("static"),
-				root.resolve("output"),
-				root.resolve("failed"),
-				root.resolve("behandlet"),
 				2,
 				10);
 		service = new SftpBatchService(sftpFileService, stagingService, properties, jobService, batchParameters);

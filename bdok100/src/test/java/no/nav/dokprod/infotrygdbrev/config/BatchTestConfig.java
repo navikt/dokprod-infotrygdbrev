@@ -37,9 +37,6 @@ public class BatchTestConfig {
 		return new Bdok100BatchParameters(
 				workspace.input(),
 				workspace.staticInput(),
-				workspace.output(),
-				workspace.failed(),
-				workspace.behandlet(),
 				2,
 				10);
 	}

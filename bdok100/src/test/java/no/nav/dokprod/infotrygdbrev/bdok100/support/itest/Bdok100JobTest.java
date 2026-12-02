@@ -253,13 +253,10 @@ public class Bdok100JobTest extends AbstractBdok100BatchTest {
 
 		assertThat(jobExecution.getExitStatus(), is(NavExitStatus.WARNING));
 
-		assertThat(workspace.output().toFile().list().length, is(0));
 		assertThat(databaseOutputService.filesForJob(jobExecution.getJobInstance().getId()).size(), is(3));
-		assertThat(workspace.failed().toFile().list().length, is(0));
 		validateMessageInQueue();
 
 		// The SFTP handler is replaced by a no-op in this batch-only test.
-		assertThat(workspace.behandlet().toFile().list().length, is(0));
 		assertThat(workspace.input().toFile().list().length, is(3));
 
 		assertThat(bdok100Repo.countByStatus(FEILET_GSAK), is(0L));
@@ -288,11 +285,8 @@ public class Bdok100JobTest extends AbstractBdok100BatchTest {
 		assertThat(jobExecution.getExitStatus().getExitCode(), is(ExitStatus.FAILED.getExitCode()));
 		assertThat(bdok100Repo.countByStatus(FEILET_GSAK), is(2L));
 
-		assertThat(workspace.output().toFile().list().length, is(0));
-		assertThat(workspace.behandlet().toFile().list().length, is(0));
 		validateMessageInQueue();
 
-		assertThat(workspace.failed().toFile().list().length, is(0));
 		assertThat(workspace.input().toFile().list().length, is(3));
 	}
 
@@ -342,7 +336,6 @@ public class Bdok100JobTest extends AbstractBdok100BatchTest {
 
 		assertThat(jobExecution.getExitStatus(), is(ExitStatus.COMPLETED));
 		assertThat(bdok100Repo.count(), is(0L));
-		assertThat(workspace.output().toFile().list().length, is(0));
 	}
 
 	@Test
@@ -389,7 +382,6 @@ public class Bdok100JobTest extends AbstractBdok100BatchTest {
 		assertThat(bdok100Repo.count(), is(0L));
 		assertThat(bdok100Repo.countByStatus(FEILET_GSAK), is(0L));
 
-		assertThat(workspace.output().toFile().list().length, is(0));
 		assertThat(databaseOutputService.filesForJob(jobExecution.getJobInstance().getId()).size(), is(3));
 	}
 

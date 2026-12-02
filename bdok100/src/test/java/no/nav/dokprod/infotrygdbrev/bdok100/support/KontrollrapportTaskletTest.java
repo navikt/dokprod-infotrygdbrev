@@ -4,7 +4,6 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.Assert.assertThat;
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -21,9 +20,7 @@ import org.joda.time.LocalDateTime;
 import org.joda.time.format.DateTimeFormat;
 import org.joda.time.format.DateTimeFormatter;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
@@ -33,8 +30,6 @@ import org.springframework.batch.core.scope.context.StepContext;
 import org.springframework.batch.core.step.StepContribution;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.Map;
 
 /**
@@ -44,9 +39,6 @@ import java.util.Map;
 public class KontrollrapportTaskletTest {
 
 	private static final String DATE_STRING = "2016-10-09_11-12-13";
-
-	@Rule
-	public TemporaryFolder folder = new TemporaryFolder();
 
 	@Mock
 	private Bdok100Repo repo;
@@ -63,12 +55,9 @@ public class KontrollrapportTaskletTest {
 	private KontrollrapportTasklet kontrollrapportTasklet;
 
 	private DateTimeFormatter format = DateTimeFormat.forPattern(Bdok100Constants.FILE_DATE_FORMAT);
-	private File outputFolder;
-
 	@Before
-	public void setUp() throws IOException {
+	public void setUp() {
 		Map<String, Object> map = Maps.newHashMap();
-		outputFolder = folder.newFolder();
 		kontrollrapportTasklet = new KontrollrapportTasklet(repo, remoteReportWriter);
 		LocalDateTime date = LocalDateTime.parse(DATE_STRING, format);
 		map.put(CommonBatchInputParameters.START_TIME_KEY, date.toDate());
@@ -96,7 +85,6 @@ public class KontrollrapportTaskletTest {
 		ArgumentCaptor<byte[]> bytes = ArgumentCaptor.forClass(byte[].class);
 		verify(remoteReportWriter).writeFile(path.capture(), bytes.capture());
 		assertThat(path.getValue(), startsWith("BDOK100_kontrollrapport_" + DATE_STRING));
-		assertEquals(0, outputFolder.list().length);
 		String fileAsString = new String(bytes.getValue(), Bdok100Constants.BDOK100_OUTPUT_CHARSET);
 		assertThat(fileAsString, containsString("Antall dokumenter i linjeprintfil: 5"));
 		assertThat(fileAsString, containsString("Antall rader i journalføringsfil: 4"));

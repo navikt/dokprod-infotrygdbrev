@@ -45,12 +45,6 @@ public class SftpFileService implements PostRunFileTransfer, RemoteReportWriter 
 			.collect(Collectors.toUnmodifiableSet());
 	}
 
-	public Set<String> list() {
-		return Arrays.stream(remoteFileTemplate.list(sftpProperties.remoteInputDirectory()))
-				.map(SftpClient.DirEntry::getFilename)
-				.collect(Collectors.toUnmodifiableSet());
-	}
-
 	public void readFile(String fileName, OutputStream outputStream) {
 		boolean read = remoteFileTemplate.get(remotePath(fileName), inputStream -> inputStream.transferTo(outputStream));
 		if (!read) {
@@ -71,23 +65,9 @@ public class SftpFileService implements PostRunFileTransfer, RemoteReportWriter 
 		}
 	}
 
-	public void moveFile(String sourceFileName, String targetRelativePath) {
-		String sourcePath = remotePath(sourceFileName);
-		String targetPath = archivePath(targetRelativePath);
-		remoteFileTemplate.execute(session -> {
-			if (!session.exists(sourcePath)) {
-				throw new IllegalStateException("SFTP source file not found for move: " + sourceFileName);
-			}
-			ensureRemoteDirectories(session, parentDirectory(targetPath));
-			session.rename(sourcePath, targetPath);
-			return null;
-		});
-	}
-
 	@Override
-	public boolean moveFileIfExists(String sourceFileName, String targetRelativePath) {
+	public boolean moveFileIfExists(String sourceFileName, String targetPath) {
 		String sourcePath = remotePath(sourceFileName);
-		String targetPath = archivePath(targetRelativePath);
 		return remoteFileTemplate.execute(session -> {
 			if (!session.exists(sourcePath)) {
 				return false;
@@ -191,9 +171,5 @@ public class SftpFileService implements PostRunFileTransfer, RemoteReportWriter 
 
 	private String outputPath(String fileName) {
 		return Path.of(sftpProperties.remoteOutputDirectory()).resolve(fileName).toString();
-	}
-
-	private String archivePath(String relativePath) {
-		return Path.of(sftpProperties.remoteInputDirectory()).normalize().resolve(relativePath).toString();
 	}
 }
