@@ -4,13 +4,11 @@ import no.nav.brevogarkiv.batch.common.ExecutionContextWorkUnitCompletionPolicy;
 import no.nav.brevogarkiv.batch.common.LogContextListener;
 import no.nav.brevogarkiv.batch.common.MaxFailuresChunkListener;
 import no.nav.dokprod.infotrygdbrev.bdok100.repo.Bdok100Repo;
-import no.nav.dokprod.infotrygdbrev.bdok100.support.AsyncSakConsumer;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.LocalFileService;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.DatabaseOutputService;
 import no.nav.dokprod.infotrygdbrev.common.ExitStatusJobExecutionListener;
 import no.nav.dokprod.infotrygdbrev.common.UserIdMdcJobExecutionListener;
 import no.nav.dokprod.infotrygdbrev.common.support.InputDirectoryValidationTasklet;
-import no.nav.dokprod.infotrygdbrev.consumer.SakService;
 import no.nav.dokprod.infotrygdbrev.serializer.ConverterCapableXStreamExecutionContextStringSerializer;
 import no.nav.dokprod.infotrygdbrev.serializer.LocalDateConverter;
 import no.nav.dokprod.infotrygdbrev.serializer.LocalDateTimeConverter;
@@ -27,6 +25,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -40,6 +39,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 @Configuration
 @Import({ConsumerConfig.class, Bdok100Config.class})
 @EnableAsync
+@EnableResilientMethods
 @EnableBatchProcessing
 @EnableJpaRepositories(basePackageClasses = {Bdok100Repo.class})
 public class BatchCommonConfig implements AsyncConfigurer {
@@ -94,14 +94,6 @@ public class BatchCommonConfig implements AsyncConfigurer {
 	@Bean
 	public JobRegistry jobRegistry() {
 		return new MapJobRegistry();
-	}
-
-	@Bean
-	public AsyncSakConsumer asyncSakConsumer(SakService sakService) {
-		AsyncSakConsumer asyncSakConsumer = new AsyncSakConsumer();
-		asyncSakConsumer.setRetries(1);
-		asyncSakConsumer.setSakService(sakService);
-		return asyncSakConsumer;
 	}
 
 	@Bean
