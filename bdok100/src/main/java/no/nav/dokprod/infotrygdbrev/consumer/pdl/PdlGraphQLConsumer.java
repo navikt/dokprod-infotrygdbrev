@@ -5,10 +5,8 @@ import no.nav.dokprod.infotrygdbrev.consumer.texas.ExplicitTargetScopeNaisTexasR
 import no.nav.dokprod.infotrygdbrev.consumer.texas.NaisTexasConsumer;
 import org.springframework.graphql.client.ClientGraphQlResponse;
 import org.springframework.graphql.client.HttpSyncGraphQlClient;
-import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,7 +61,6 @@ public class PdlGraphQLConsumer implements PdlConsumer {
 			.build();
     }
 
-    @Retryable(include = HttpServerErrorException.class)
     @Override
     public String hentAktoerIdForIdent(final String ident) {
         try {

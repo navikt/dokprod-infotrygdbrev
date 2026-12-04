@@ -9,6 +9,7 @@ import no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100ArbTbl;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.Journaldata;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.mappers.Bdok100GsakMapper;
 import no.nav.dokprod.infotrygdbrev.consumer.FinnEllerOpprettSakTo;
+import no.nav.dokprod.infotrygdbrev.consumer.SakService;
 import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.batch.infrastructure.item.ItemWriter;
 
@@ -28,7 +29,7 @@ import static no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100Status.TIL_BEHA
 @Slf4j
 public class SakProcessor extends MaxFailuresSupport implements ItemWriter<Bdok100ArbTbl> {
 
-	private AsyncSakConsumer sakConsumer;
+	private SakService sakService;
 	private Bdok100GsakMapper bdok100GsakMapper;
 	private BatchCounter bdok100BatchCounter;
 
@@ -46,7 +47,7 @@ public class SakProcessor extends MaxFailuresSupport implements ItemWriter<Bdok1
 				item.failAvvik("Sak feilet mapping: " + e.getMessage());
 				continue;
 			}
-			futures.put(item, sakConsumer.finnEllerOpprettSakWithCache(opprettSakTo));
+			futures.put(item, sakService.finnEllerOpprettArkivsak(opprettSakTo));
 		}
 
 		for (Map.Entry<Bdok100ArbTbl, Future<String>> entry : futures.entrySet()) {

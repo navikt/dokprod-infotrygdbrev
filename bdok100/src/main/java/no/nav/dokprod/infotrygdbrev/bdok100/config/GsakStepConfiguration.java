@@ -4,9 +4,9 @@ import jakarta.persistence.EntityManagerFactory;
 import no.nav.brevogarkiv.batch.common.BatchCounter;
 import no.nav.brevogarkiv.batch.common.MaxFailuresChunkListener;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100ArbTbl;
-import no.nav.dokprod.infotrygdbrev.bdok100.support.AsyncSakConsumer;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.SakProcessor;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.mappers.Bdok100GsakMapper;
+import no.nav.dokprod.infotrygdbrev.consumer.SakService;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
@@ -74,12 +74,12 @@ public class GsakStepConfiguration extends AbstractBdok100StepConfig {
 	}
 
 	@Bean
-	public SakProcessor gsakProcessor(AsyncSakConsumer gsakConsumer,
+	public SakProcessor gsakProcessor(SakService sakService,
 									  Bdok100GsakMapper bdok100GsakMapper,
 									  BatchCounter bdok100BatchCounter) {
 		// implemented as writer
 		SakProcessor sakProcessor = new SakProcessor();
-		sakProcessor.setSakConsumer(gsakConsumer);
+		sakProcessor.setSakService(sakService);
 		sakProcessor.setBdok100GsakMapper(bdok100GsakMapper);
 		sakProcessor.setBdok100BatchCounter(bdok100BatchCounter);
 		return sakProcessor;

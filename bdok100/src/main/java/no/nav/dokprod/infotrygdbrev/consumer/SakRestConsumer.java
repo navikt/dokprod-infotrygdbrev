@@ -2,11 +2,9 @@ package no.nav.dokprod.infotrygdbrev.consumer;
 
 import no.nav.dokprod.infotrygdbrev.bdok100.config.DokprodInfotrygdbrevProperties;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
@@ -42,7 +40,6 @@ public class SakRestConsumer implements SakConsumer {
         this.finnArkivSakerQueryParamMapper = new FinnArkivSakerQueryParamMapper();
     }
 
-    @Retryable(include = HttpServerErrorException.class)
     @Override
     public String finnArkivsakId(FinnArkivsakIdTo to) {
         try {

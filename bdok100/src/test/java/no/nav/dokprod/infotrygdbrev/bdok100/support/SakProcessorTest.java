@@ -8,6 +8,7 @@ import no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100Status;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.Journaldata;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.mappers.Bdok100GsakMapper;
 import no.nav.dokprod.infotrygdbrev.consumer.FinnEllerOpprettSakTo;
+import no.nav.dokprod.infotrygdbrev.consumer.SakService;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -32,7 +33,7 @@ public class SakProcessorTest {
 
 	public static final String SAKID = "sakid";
 	@Mock
-	private AsyncSakConsumer gsakConsumerMock;
+	private SakService sakServiceMock;
 	@Mock
 	private BatchCounter batchCounterMock;
 	@Mock
@@ -64,10 +65,10 @@ public class SakProcessorTest {
 		when(bdok100GsakMapper.map(arbTbl.getJournaldata())).thenReturn(requestTo);
 		when(bdok100GsakMapper.map(arbTblFailGsak.getJournaldata())).thenReturn(requestToFail);
 		when(bdok100GsakMapper.map(arbTblFailMap.getJournaldata())).thenThrow(new RuntimeException("map"));
-		when(gsakConsumerMock.finnEllerOpprettSakWithCache(requestTo)).thenReturn(new AsyncResult<>(SAKID));
+		when(sakServiceMock.finnEllerOpprettArkivsak(requestTo)).thenReturn(new AsyncResult<>(SAKID));
 		SettableFuture<String> future = SettableFuture.create();
 		future.setException(new RuntimeException("sak"));
-		when(gsakConsumerMock.finnEllerOpprettSakWithCache(requestToFail)).thenReturn(future);
+		when(sakServiceMock.finnEllerOpprettArkivsak(requestToFail)).thenReturn(future);
 	}
 
 	@Test

@@ -1,5 +1,8 @@
 package no.nav.dokprod.infotrygdbrev.consumer;
 
+import org.springframework.resilience.annotation.Retryable;
+import org.springframework.web.client.HttpServerErrorException;
+
 public interface SakConsumer {
     /**
      * Finn arkivsakId basert på sakskriterier.
@@ -7,6 +10,7 @@ public interface SakConsumer {
      * @param to Sakskriterier
      * @return ArkivsakId
      */
+    @Retryable(includes = HttpServerErrorException.class, maxRetries = 2)
     String finnArkivsakId(FinnArkivsakIdTo to);
 
     /**
