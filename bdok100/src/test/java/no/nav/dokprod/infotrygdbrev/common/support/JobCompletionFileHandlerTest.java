@@ -90,6 +90,10 @@ public class JobCompletionFileHandlerTest {
 		verify(fileTransfer).moveFileIfExists(LINJEDATA_TXT, archive + "/" + LINJEDATA_TXT);
 		verify(fileTransfer).moveFileIfExists(READY_FILE_NAME, archive + "/" + READY_FILE_NAME);
 		verify(fileTransfer, never()).uploadContent(any(InputStream.class), any(String.class));
+		var order = inOrder(fileTransfer);
+		order.verify(fileTransfer).moveFileIfExists(JOURNALDATA_CSV, archive + "/" + JOURNALDATA_CSV);
+		order.verify(fileTransfer).moveFileIfExists(LINJEDATA_TXT, archive + "/" + LINJEDATA_TXT);
+		order.verify(fileTransfer).moveFileIfExists(READY_FILE_NAME, archive + "/" + READY_FILE_NAME);
 		verify(databaseOutputService).deleteForJob(1L);
 		assertFalse(Files.exists(batchParameters.inputFileLocation().resolve(JOURNALDATA_CSV)));
 		assertFalse(Files.exists(batchParameters.inputFileLocation().resolve(LINJEDATA_TXT)));
@@ -119,10 +123,11 @@ public class JobCompletionFileHandlerTest {
 		assertTrue(jobExecution.getExitStatus().getExitCode().equals(ExitStatus.FAILED.getExitCode()));
 		assertFalse(jobExecution.getFailureExceptions().isEmpty());
 		verify(databaseOutputService, never()).deleteForJob(1L);
+		verify(fileTransfer, never()).moveFileIfExists(any(String.class), any(String.class));
 	}
 
 	@Test
-	public void shouldStreamDatabaseFilesAndDeleteOnlyAfterSuccessfulUpload() {
+	public void shouldUploadBeforeArchivingInputsAndDeleteRowsAfterSuccess() {
 		JobExecution jobExecution = new JobExecution(1L, new JobInstance(1L, "BDOK100"), new JobParameters());
 		jobExecution.setExitStatus(ExitStatus.COMPLETED);
 		jobExecution.getExecutionContext().put(START_TIME_KEY, new Date(0));
@@ -134,9 +139,11 @@ public class JobCompletionFileHandlerTest {
 		handler.afterJob(jobExecution);
 
 		var order = inOrder(fileTransfer, databaseOutputService);
-		order.verify(fileTransfer).moveFileIfExists(eq(READY_FILE_NAME), contains("inbound/behandlet/"));
 		order.verify(fileTransfer).uploadContent(any(InputStream.class), eq(AvvikType.LINJEPRINTFIL.filename(new Date(0))));
 		order.verify(fileTransfer).uploadContent(any(InputStream.class), eq(AvvikType.REPORT.filename(new Date(0))));
+		order.verify(fileTransfer).moveFileIfExists(eq(JOURNALDATA_CSV), contains("inbound/behandlet/"));
+		order.verify(fileTransfer).moveFileIfExists(eq(LINJEDATA_TXT), contains("inbound/behandlet/"));
+		order.verify(fileTransfer).moveFileIfExists(eq(READY_FILE_NAME), contains("inbound/behandlet/"));
 		order.verify(databaseOutputService).deleteForJob(1L);
 	}
 
@@ -161,14 +168,17 @@ public class JobCompletionFileHandlerTest {
 		jobExecution.setExitStatus(ExitStatus.COMPLETED);
 		jobExecution.getExecutionContext().put(START_TIME_KEY, new Date(0));
 		addProcessedSteps(jobExecution);
-		when(databaseOutputService.filesForJob(1L)).thenReturn(List.of(AvvikType.LINJEPRINTFIL));
+		when(databaseOutputService.filesForJob(1L)).thenReturn(List.of(AvvikType.LINJEPRINTFIL, AvvikType.REPORT));
 		when(databaseOutputService.openStream(1L, AvvikType.LINJEPRINTFIL)).thenReturn(new ByteArrayInputStream(new byte[0]));
+		when(databaseOutputService.openStream(1L, AvvikType.REPORT)).thenReturn(new ByteArrayInputStream(new byte[0]));
 		doThrow(new IllegalStateException("SFTP unavailable")).when(fileTransfer)
-			.uploadContent(any(InputStream.class), any(String.class));
+			.uploadContent(any(InputStream.class), eq(AvvikType.REPORT.filename(new Date(0))));
 
 		assertThrows(IllegalStateException.class, () -> handler.afterJob(jobExecution));
 
+		verify(fileTransfer).uploadContent(any(InputStream.class), eq(AvvikType.LINJEPRINTFIL.filename(new Date(0))));
 		verify(databaseOutputService, never()).deleteForJob(1L);
+		verify(fileTransfer, never()).moveFileIfExists(any(String.class), any(String.class));
 		assertTrue(jobExecution.getStatus() == BatchStatus.FAILED);
 	}
 
@@ -239,6 +249,11 @@ public class JobCompletionFileHandlerTest {
 		verify(fileTransfer).moveFileIfExists(JOURNALDATA_CSV, "inbound/failed/bdok100-failed-" + formatDateToSeconds(new Date(0)) + "/" + JOURNALDATA_CSV);
 		verify(fileTransfer).moveFileIfExists(READY_FILE_NAME, "inbound/failed/bdok100-failed-" + formatDateToSeconds(new Date(0)) + "/" + READY_FILE_NAME);
 		verify(fileTransfer).uploadContent(any(InputStream.class), eq(AvvikType.REPORT.filename(new Date(0))));
+		var order = inOrder(fileTransfer);
+		order.verify(fileTransfer).uploadContent(any(InputStream.class), eq(AvvikType.REPORT.filename(new Date(0))));
+		order.verify(fileTransfer).moveFileIfExists(eq(JOURNALDATA_CSV), contains("inbound/failed/"));
+		order.verify(fileTransfer).moveFileIfExists(eq(LINJEDATA_TXT), contains("inbound/failed/"));
+		order.verify(fileTransfer).moveFileIfExists(eq(READY_FILE_NAME), contains("inbound/failed/"));
 		verify(databaseOutputService, never()).deleteForJob(1L);
 		assertFalse(Files.exists(input.resolve(JOURNALDATA_CSV)));
 	}
