@@ -12,7 +12,7 @@ import org.springframework.batch.core.listener.JobExecutionListener;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Date;
-import java.util.Set;
+import java.util.List;
 
 import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.START_TIME_KEY;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.JOURNALDATA_CSV;
@@ -84,8 +84,8 @@ public class JobCompletionFileHandler implements JobExecutionListener {
 				+ "-" + Path.of(targetDirectory).getFileName() + "-" + FilenameHelper.formatDateToSeconds(startTime))
 			.toString();
 
-		moveRemoteInputFiles(timestampedFolder);
 		uploadDatabaseOutputFiles(jobExecution.getJobInstance().getId(), startTime);
+		moveRemoteInputFiles(timestampedFolder);
 		deleteLocalFiles();
 	}
 
@@ -95,7 +95,7 @@ public class JobCompletionFileHandler implements JobExecutionListener {
 	}
 
 	private void moveRemoteInputFiles(String timestampedFolder) {
-		Set.of(JOURNALDATA_CSV, LINJEDATA_TXT, READY_FILE_NAME)
+		List.of(JOURNALDATA_CSV, LINJEDATA_TXT, READY_FILE_NAME)
 			.forEach(fileName -> fileTransfer.moveFileIfExists(fileName, timestampedFolder + "/" + fileName));
 	}
 
