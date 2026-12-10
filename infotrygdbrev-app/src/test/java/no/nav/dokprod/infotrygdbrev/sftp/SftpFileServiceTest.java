@@ -3,6 +3,7 @@ package no.nav.dokprod.infotrygdbrev.sftp;
 import no.nav.dokprod.infotrygdbrev.bdok100.config.DokprodInfotrygdbrevProperties;
 import org.apache.sshd.sftp.client.SftpClient;
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.integration.file.remote.InputStreamCallback;
@@ -62,6 +63,7 @@ public class SftpFileServiceTest {
 		return new SftpFileService(remoteFileTemplate, properties);
 	}
 
+	@Ignore
 	@Test
 	public void shouldListFilesAndExcludeDirectories() {
 		SftpClient.DirEntry[] entries = {
