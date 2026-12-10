@@ -20,6 +20,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.START_TIME_KEY;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.JOURNALDATA_CSV;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.LINJEDATA_TXT;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.READY_FILE_NAME;
 import static no.nav.dokprod.infotrygdbrev.common.BDOKCommonBatchInputParameters.CLEAN_KEY;
 
@@ -64,6 +66,10 @@ public class SftpBatchService {
 					log.debug("bdok100 reset-state er true, lager ready-marker: {}", READY_FILE_NAME);
 					sftpFileService.createEmptyFile(READY_FILE_NAME);
 					sftpFileService.deleteFile("ready.txt");
+					sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + JOURNALDATA_CSV,
+						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + JOURNALDATA_CSV);
+					sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + LINJEDATA_TXT,
+						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + LINJEDATA_TXT);
 				}
 			} else {
 				Set<String> remoteIncludingDirs = sftpFileService.listBaseDirs();
