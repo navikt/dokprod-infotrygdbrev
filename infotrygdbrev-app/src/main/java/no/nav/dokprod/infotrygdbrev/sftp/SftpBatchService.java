@@ -55,7 +55,7 @@ public class SftpBatchService {
 		Set<String> basedirs = sftpFileService.listBaseDirs();
 		Set<String> remoteFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory());
 		Set<String> remoteOutputFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteOutputDirectory());
-		Set<String> behandletFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory());
+		Set<String> behandletFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04");
 		log.debug("bdok100 found files. dirs: {} files: {} {} {}", basedirs, remoteFiles, remoteOutputFiles, behandletFiles);
 		if (!remoteFiles.contains(READY_FILE_NAME)) {
 			if (!remoteFiles.isEmpty()) {
