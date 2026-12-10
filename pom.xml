@@ -35,7 +35,7 @@
 		<commons-io.version>2.17.0</commons-io.version>
 		<guava.version>32.0.0-jre</guava.version>
 		<xstream.version>1.4.21</xstream.version>
-		<jettison.version>1.5.7</jettison.version>
+		<jettison.version>1.5.8</jettison.version>
 		<joda-time.version>2.15.1</joda-time.version>
 
 		<ibm-mq-jakarta-client.version>10.0.1.0</ibm-mq-jakarta-client.version>
