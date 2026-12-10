@@ -55,7 +55,8 @@ public class SftpBatchService {
 		Set<String> basedirs = sftpFileService.listBaseDirs();
 		Set<String> remoteFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory());
 		Set<String> remoteOutputFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteOutputDirectory());
-		log.debug("bdok100 found files. dirs: {} files: {} {}", basedirs, remoteFiles, remoteOutputFiles);
+		Set<String> behandletFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory());
+		log.debug("bdok100 found files. dirs: {} files: {} {} {}", basedirs, remoteFiles, remoteOutputFiles, behandletFiles);
 		if (!remoteFiles.contains(READY_FILE_NAME)) {
 			if (!remoteFiles.isEmpty()) {
 				log.debug("bdok100 found files, but no ready-marker. files: {}", remoteFiles);
