@@ -57,7 +57,8 @@ public class SftpBatchService {
 		Set<String> basedirs = sftpFileService.listBaseDirs();
 		Set<String> remoteFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory());
 		Set<String> remoteOutputFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteOutputDirectory());
-		Set<String> behandletFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04");
+		String directory = dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04";
+		Set<String> behandletFiles = sftpFileService.listFiles(directory);
 		log.debug("bdok100 found files. dirs: {} files: {} {} {}", basedirs, remoteFiles, remoteOutputFiles, behandletFiles);
 		if (!remoteFiles.contains(READY_FILE_NAME) || dokprodInfotrygdbrevProperties.resetStartedJobs()) {
 			if (!remoteFiles.isEmpty()) {
@@ -65,13 +66,13 @@ public class SftpBatchService {
 				if (dokprodInfotrygdbrevProperties.resetStartedJobs()) {
 					log.debug("bdok100 reset-state er true, lager ready-marker: {}", READY_FILE_NAME);
 					// sftpFileService.createEmptyFile(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + READY_FILE_NAME);
-					var result = sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + JOURNALDATA_CSV,
+					var result = sftpFileService.moveFileIfExists(directory+ "/" + JOURNALDATA_CSV,
 						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + JOURNALDATA_CSV);
-					if (!result) log.warn("bdok100 mv {} {} feilet", dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + JOURNALDATA_CSV,
+					if (!result) log.warn("bdok100 mv {} {} feilet", directory+ "/" + JOURNALDATA_CSV,
 						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + JOURNALDATA_CSV);
-					result = sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + LINJEDATA_TXT,
+					result = sftpFileService.moveFileIfExists(directory+ "/" + LINJEDATA_TXT,
 						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + LINJEDATA_TXT);
-					if (!result) log.warn("bdok100 mv {} {} feilet", dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + LINJEDATA_TXT,
+					if (!result) log.warn("bdok100 mv {} {} feilet", directory+ "/" + LINJEDATA_TXT,
 						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + LINJEDATA_TXT);
 				}
 			} else {
