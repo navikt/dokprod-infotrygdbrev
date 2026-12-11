@@ -65,7 +65,6 @@ public class SftpBatchService {
 				if (dokprodInfotrygdbrevProperties.resetStartedJobs()) {
 					log.debug("bdok100 reset-state er true, lager ready-marker: {}", READY_FILE_NAME);
 					sftpFileService.createEmptyFile(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + READY_FILE_NAME);
-					sftpFileService.deleteFile(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + "ready.txt");
 					sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + JOURNALDATA_CSV,
 						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + JOURNALDATA_CSV);
 					sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + LINJEDATA_TXT,
