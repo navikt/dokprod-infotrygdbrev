@@ -1,6 +1,5 @@
 package no.nav.dokprod.infotrygdbrev.sftp;
 
-import no.nav.dokprod.infotrygdbrev.bdok100.config.DokprodInfotrygdbrevProperties;
 import org.apache.sshd.sftp.client.SftpClient;
 import org.junit.Before;
 import org.junit.Ignore;
@@ -14,7 +13,6 @@ import org.springframework.integration.sftp.session.SftpRemoteFileTemplate;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.time.Duration;
 import java.util.Set;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -37,30 +35,7 @@ public class SftpFileServiceTest {
 
 	@Before
 	public void setUp() {
-		service = newService(REMOTE_DIRECTORY, "/output");
-	}
-
-	private SftpFileService newService(String remoteInputDirectory, String remoteOutputDirectory) {
-		DokprodInfotrygdbrevProperties properties = new DokprodInfotrygdbrevProperties(
-				null,
-				null,
-				new DokprodInfotrygdbrevProperties.SftpProperties(
-						"localhost",
-						22,
-						"user",
-						"private-key",
-						"",
-						"known-hosts",
-						remoteInputDirectory,
-						remoteOutputDirectory,
-						"behandlet",
-						"failed",
-						Duration.ofSeconds(30)),
-						new DokprodInfotrygdbrevProperties.ServiceUser("", ""),
-				false,
-				2,
-				10);
-		return new SftpFileService(remoteFileTemplate, properties);
+		service = new SftpFileService(remoteFileTemplate);
 	}
 
 	@Ignore
@@ -86,7 +61,7 @@ public class SftpFileServiceTest {
 		}).when(remoteFileTemplate).get(anyString(), any(InputStreamCallback.class));
 		ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
 
-		service.readFile("file.txt", outputStream);
+		service.readFile(REMOTE_DIRECTORY + "/file.txt", outputStream);
 
 		assertArrayEquals(contents, outputStream.toByteArray());
 		verify(remoteFileTemplate).get(eq(REMOTE_DIRECTORY + "/file.txt"), any(InputStreamCallback.class));
@@ -98,7 +73,7 @@ public class SftpFileServiceTest {
 
 		assertThrows(
 				IllegalStateException.class,
-				() -> service.readFile("missing.txt", new ByteArrayOutputStream()));
+				() -> service.readFile(REMOTE_DIRECTORY + "/missing.txt", new ByteArrayOutputStream()));
 	}
 
 	@Test
@@ -109,7 +84,7 @@ public class SftpFileServiceTest {
 			return callback.doInSession(session);
 		}).when(remoteFileTemplate).execute(any());
 
-		service.createEmptyFile("started.txt");
+		service.createEmptyFile(REMOTE_DIRECTORY + "/started.txt");
 
 		ArgumentCaptor<InputStream> inputStreamCaptor = ArgumentCaptor.forClass(InputStream.class);
 		verify(session).write(inputStreamCaptor.capture(), eq(REMOTE_DIRECTORY + "/started.txt"));
@@ -120,7 +95,7 @@ public class SftpFileServiceTest {
 	public void shouldDeleteRemoteFile() {
 		when(remoteFileTemplate.remove(REMOTE_DIRECTORY + "/started.txt")).thenReturn(true);
 
-		service.deleteFile("started.txt");
+		service.deleteFile(REMOTE_DIRECTORY + "/started.txt");
 
 		verify(remoteFileTemplate).remove(REMOTE_DIRECTORY + "/started.txt");
 	}
@@ -131,7 +106,7 @@ public class SftpFileServiceTest {
 
 		assertThrows(
 				IllegalStateException.class,
-				() -> service.deleteFile("started.txt"));
+				() -> service.deleteFile(REMOTE_DIRECTORY + "/started.txt"));
 	}
 
 	@Test
@@ -145,7 +120,7 @@ public class SftpFileServiceTest {
 		when(session.mkdir("/output")).thenReturn(true);
 		byte[] contents = "rapport".getBytes();
 
-		service.writeFile("rapport.txt", contents);
+		service.writeFile("/output/rapport.txt", contents);
 
 		ArgumentCaptor<InputStream> input = ArgumentCaptor.forClass(InputStream.class);
 		verify(session).write(input.capture(), eq("/output/rapport.txt"));
@@ -170,7 +145,7 @@ public class SftpFileServiceTest {
 		SftpClient.DirEntry uploadedFile = remoteFile("avvik.txt", content.length);
 		when(session.list("/output")).thenReturn(new SftpClient.DirEntry[]{uploadedFile});
 
-		service.uploadContent(new ByteArrayInputStream(content), "avvik.txt");
+		service.uploadContent(new ByteArrayInputStream(content), "/output/avvik.txt");
 
 		verify(session).write(any(InputStream.class), eq("/output/avvik.txt"));
 		verify(session).list("/output");
@@ -187,7 +162,7 @@ public class SftpFileServiceTest {
 		when(session.mkdir("/output")).thenReturn(true);
 
 		assertThrows(IllegalStateException.class,
-			() -> service.uploadContent(new ByteArrayInputStream("avvik".getBytes()), "avvik.txt"));
+			() -> service.uploadContent(new ByteArrayInputStream("avvik".getBytes()), "/output/avvik.txt"));
 	}
 
 	@Test
@@ -210,14 +185,13 @@ public class SftpFileServiceTest {
 			new SftpClient.DirEntry[]{truncatedFile});
 
 		assertThrows(IllegalStateException.class,
-			() -> service.uploadContent(new ByteArrayInputStream("avvik".getBytes()), "avvik.txt"));
+			() -> service.uploadContent(new ByteArrayInputStream("avvik".getBytes()), "/output/avvik.txt"));
 		assertThrows(IllegalStateException.class,
-			() -> service.uploadContent(new ByteArrayInputStream("avvik".getBytes()), "avvik.txt"));
+			() -> service.uploadContent(new ByteArrayInputStream("avvik".getBytes()), "/output/avvik.txt"));
 	}
 
 	@Test
-	public void shouldUseConfiguredOutputDirectoryIndependentlyOfInputArchive() throws Exception {
-		service = newService("inbound", "reports");
+	public void shouldUseProvidedPathsForArchiveAndOutput() throws Exception {
 		Session<SftpClient.DirEntry> session = mock(Session.class);
 		doAnswer(invocation -> {
 			SessionCallback<SftpClient.DirEntry, Void> callback = invocation.getArgument(0);
@@ -230,13 +204,29 @@ public class SftpFileServiceTest {
 		when(session.mkdir("reports")).thenReturn(true);
 		SftpClient.DirEntry uploadedFile = remoteFile("result.txt", 0);
 		when(session.list("reports")).thenReturn(new SftpClient.DirEntry[]{uploadedFile});
-		service.moveFileIfExists("source.txt", "archive/behandlet/bdok100-behandlet-2026/source.txt");
-		service.uploadContent(new ByteArrayInputStream(new byte[0]), "result.txt");
+		service.moveFileIfExists("inbound/source.txt", "archive/behandlet/bdok100-behandlet-2026/source.txt");
+		service.uploadContent(new ByteArrayInputStream(new byte[0]), "reports/result.txt");
 
 		verify(session).rename("inbound/source.txt", "archive/behandlet/bdok100-behandlet-2026/source.txt");
 		verify(session).mkdir("archive");
 		verify(session).mkdir("archive/behandlet");
 		verify(session).write(any(InputStream.class), eq("reports/result.txt"));
+	}
+
+	@Test
+	public void shouldMoveFromArchiveToInputWithoutPrependingInputDirectory() throws Exception {
+		Session<SftpClient.DirEntry> session = mock(Session.class);
+		doAnswer(invocation -> {
+			SessionCallback<SftpClient.DirEntry, Boolean> callback = invocation.getArgument(0);
+			return callback.doInSession(session);
+		}).when(remoteFileTemplate).execute(any());
+		String archivedFile = "inbound/behandlet/bdok100-behandlet-2026/journaldata.csv";
+		when(session.exists(archivedFile)).thenReturn(true);
+		when(session.exists("inbound")).thenReturn(true);
+
+		assertEquals(true, service.moveFileIfExists(archivedFile, "inbound/journaldata.csv"));
+
+		verify(session).rename(archivedFile, "inbound/journaldata.csv");
 	}
 
 	private SftpClient.DirEntry entry(String name, boolean directory) {

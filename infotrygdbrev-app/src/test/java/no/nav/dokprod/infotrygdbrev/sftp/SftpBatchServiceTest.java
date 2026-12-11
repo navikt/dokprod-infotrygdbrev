@@ -77,6 +77,21 @@ public class SftpBatchServiceTest {
 	}
 
 	@Test
+	public void shouldRestoreFilesFromProcessedDirectoryUsingCompletePaths() throws Exception {
+		when(properties.resetStartedJobs()).thenReturn(true);
+		when(sftpProperties.remoteProcessedDirectory()).thenReturn("inbound/behandlet");
+		when(sftpFileService.listFiles("inbound")).thenReturn(Set.of("started-previous.txt"));
+
+		Optional<JobExecution> execution = service.startBatchIfReady();
+
+		assertTrue(execution.isEmpty());
+		String archive = "inbound/behandlet/bdok100-behandlet-2026-12-01_11-18-04/";
+		verify(sftpFileService).moveFileIfExists(archive + JOURNALDATA_CSV, "inbound/" + JOURNALDATA_CSV);
+		verify(sftpFileService).moveFileIfExists(archive + LINJEDATA_TXT, "inbound/" + LINJEDATA_TXT);
+		verifyNoInteractions(stagingService, jobService);
+	}
+
+	@Test
 	public void shouldNotStartBatchWhenStartedMarkerExists() throws Exception {
 		when(sftpFileService.listFiles("inbound")).thenReturn(Set.of(
 				READY_FILE_NAME,
@@ -101,16 +116,16 @@ public class SftpBatchServiceTest {
 
 		assertEquals(Optional.of(expectedExecution), execution);
 		verify(stagingService).prepareLocalWorkspace();
-		verify(stagingService).stageFile(JOURNALDATA_CSV, batchParameters.inputFileLocation().resolve(JOURNALDATA_CSV));
-		verify(stagingService).stageFile(LINJEDATA_TXT, batchParameters.inputFileLocation().resolve(LINJEDATA_TXT));
-		verify(stagingService).stageFile(KONTOR_CSV, batchParameters.staticInputFileLocation().resolve(KONTOR_CSV));
-		verify(stagingService).stageFile(VEDLEGG_CSV, batchParameters.staticInputFileLocation().resolve(VEDLEGG_CSV));
+		verify(stagingService).stageFile("inbound/" + JOURNALDATA_CSV, batchParameters.inputFileLocation().resolve(JOURNALDATA_CSV));
+		verify(stagingService).stageFile("inbound/" + LINJEDATA_TXT, batchParameters.inputFileLocation().resolve(LINJEDATA_TXT));
+		verify(stagingService).stageFile("inbound/" + KONTOR_CSV, batchParameters.staticInputFileLocation().resolve(KONTOR_CSV));
+		verify(stagingService).stageFile("inbound/" + VEDLEGG_CSV, batchParameters.staticInputFileLocation().resolve(VEDLEGG_CSV));
 		verify(jobService).start(jobParametersCaptor.capture());
 		Date startTime = jobParametersCaptor.getValue().getDate(START_TIME_KEY);
 		assertNotNull(startTime);
 		String startedFileName = "started-" + formatDateToSeconds(startTime) + ".txt";
-		verify(sftpFileService).createEmptyFile(startedFileName);
-		verify(sftpFileService).deleteFile(startedFileName);
+		verify(sftpFileService).createEmptyFile("inbound/" + startedFileName);
+		verify(sftpFileService).deleteFile("inbound/" + startedFileName);
 		verify(sftpFileService).listFiles("output");
 	}
 
@@ -135,7 +150,7 @@ public class SftpBatchServiceTest {
 		when(sftpFileService.listFiles("inbound")).thenReturn(requiredRemoteFiles());
 		doThrow(new IllegalStateException("staging failed"))
 				.when(stagingService)
-				.stageFile(JOURNALDATA_CSV, batchParameters.inputFileLocation().resolve(JOURNALDATA_CSV));
+				.stageFile("inbound/" + JOURNALDATA_CSV, batchParameters.inputFileLocation().resolve(JOURNALDATA_CSV));
 
 		assertThrows(
 				IllegalStateException.class,
