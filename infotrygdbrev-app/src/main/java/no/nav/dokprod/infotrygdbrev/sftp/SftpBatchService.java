@@ -65,9 +65,13 @@ public class SftpBatchService {
 				if (dokprodInfotrygdbrevProperties.resetStartedJobs()) {
 					log.debug("bdok100 reset-state er true, lager ready-marker: {}", READY_FILE_NAME);
 					// sftpFileService.createEmptyFile(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + READY_FILE_NAME);
-					sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + JOURNALDATA_CSV,
+					var result = sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + JOURNALDATA_CSV,
 						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + JOURNALDATA_CSV);
-					sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + LINJEDATA_TXT,
+					if (!result) log.warn("bdok100 mv {} {} feilet", dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + JOURNALDATA_CSV,
+						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + JOURNALDATA_CSV);
+					result = sftpFileService.moveFileIfExists(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + LINJEDATA_TXT,
+						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + LINJEDATA_TXT);
+					if (!result) log.warn("bdok100 mv {} {} feilet", dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04" + "/" + LINJEDATA_TXT,
 						dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + LINJEDATA_TXT);
 				}
 			} else {
