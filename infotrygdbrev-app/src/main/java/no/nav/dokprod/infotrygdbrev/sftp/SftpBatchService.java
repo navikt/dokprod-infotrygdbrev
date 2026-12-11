@@ -59,7 +59,7 @@ public class SftpBatchService {
 		Set<String> remoteOutputFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteOutputDirectory());
 		Set<String> behandletFiles = sftpFileService.listFiles(dokprodInfotrygdbrevProperties.sftp().remoteProcessedDirectory() + "/" + "bdok100-behandlet-2026-12-01_11-18-04");
 		log.debug("bdok100 found files. dirs: {} files: {} {} {}", basedirs, remoteFiles, remoteOutputFiles, behandletFiles);
-		if (!remoteFiles.contains(READY_FILE_NAME)) {
+		if (!remoteFiles.contains(READY_FILE_NAME) || dokprodInfotrygdbrevProperties.resetStartedJobs()) {
 			if (!remoteFiles.isEmpty()) {
 				log.debug("bdok100 found files, but no ready-marker. files: {}", remoteFiles);
 				if (dokprodInfotrygdbrevProperties.resetStartedJobs()) {
