@@ -8,6 +8,7 @@ import no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100Status;
 import no.nav.dokprod.infotrygdbrev.bdok100.repo.Bdok100Repo;
 import no.nav.dokprod.infotrygdbrev.bdok100.repo.CountPair;
+import java.nio.file.Path;
 import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.step.StepContribution;
 import org.springframework.batch.core.step.tasklet.Tasklet;
@@ -20,10 +21,12 @@ public class KontrollrapportTasklet implements Tasklet {
 
 	private final Bdok100Repo repo;
 	private final RemoteReportWriter remoteReportWriter;
+	private final String outputDirectory;
 
-	public KontrollrapportTasklet(Bdok100Repo repo, RemoteReportWriter remoteReportWriter) {
+	public KontrollrapportTasklet(Bdok100Repo repo, RemoteReportWriter remoteReportWriter, String outputDirectory) {
 		this.repo = repo;
 		this.remoteReportWriter = remoteReportWriter;
+		this.outputDirectory = outputDirectory;
 	}
 
 	@Override
@@ -56,7 +59,7 @@ public class KontrollrapportTasklet implements Tasklet {
 			sb.append("\r\nbrevkode=").append(countPair.getName()).append(": ").append(countPair.getCount());
 		}
 		String content = sb.toString();
-		remoteReportWriter.writeFile(getKontrollrapport(startTime),
+		remoteReportWriter.writeFile(Path.of(outputDirectory, getKontrollrapport(startTime)).toString(),
 			content.getBytes(Bdok100Constants.BDOK100_OUTPUT_CHARSET));
 		return content;
 	}

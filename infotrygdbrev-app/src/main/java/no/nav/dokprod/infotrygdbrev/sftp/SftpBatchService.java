@@ -67,8 +67,9 @@ public class SftpBatchService {
 		}
 		if (dokprodInfotrygdbrevProperties.resetStartedJobs()) {
 			remoteFiles.stream()
-				.filter(fileName -> fileName.startsWith(STARTED_FILE_PREFIX))
+				.filter(filename -> filename.startsWith(STARTED_FILE_PREFIX))
 				.peek(filename -> log.info("bdok100 Deleting previous batch claim {}", filename))
+				.map(filename -> dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + filename)
 				.forEach(sftpFileService::deleteFile);
 			log.info("bdok100 resetStartedJobs=true, will not process any files");
 		} else {
@@ -82,7 +83,7 @@ public class SftpBatchService {
 		stageFiles(remoteFiles);
 		Date startTime = new Date();
 		String startedFileName = startedFileName(startTime);
-		sftpFileService.createEmptyFile(startedFileName);
+		sftpFileService.createEmptyFile(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + startedFileName);
 		log.info("bdok100 starting, files staged, claimed round with marker: {}", startedFileName);
 		JobExecution jobExecution = jobService.start(
 				new JobParametersBuilder()
@@ -90,7 +91,7 @@ public class SftpBatchService {
 						.addJobParameter(CLEAN_KEY, dokprodInfotrygdbrevProperties.resetStartedJobs(), Boolean.class)
 						.toJobParameters());
 		if (jobExecution.getStatus() == BatchStatus.COMPLETED) {
-			sftpFileService.deleteFile(startedFileName);
+			sftpFileService.deleteFile(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + startedFileName);
 			log.info("bdok100 complete, removed marker {}", startedFileName);
 		} else {
 			log.error("bdok100 Something went wrong, batch status={}. Not removing batch-claiming marker: {}", jobExecution.getStatus(), startedFileName);
@@ -112,7 +113,7 @@ public class SftpBatchService {
 		}
 
 		stagingService.prepareLocalWorkspace();
-		filesToStage.forEach(stagingService::stageFile);
+		filesToStage.forEach((fileName, target) -> stagingService.stageFile(dokprodInfotrygdbrevProperties.sftp().remoteInputDirectory() + "/" + fileName, target));
 
 		log.info("bdok100 Staged {} SFTP files in local workspace {}", filesToStage.size(), batchParameters.inputFileLocation().getParent());
 	}

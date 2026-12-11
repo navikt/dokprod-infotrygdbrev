@@ -66,9 +66,9 @@ public class SftpToLocalFileStagingServiceTest {
 			OutputStream outputStream = invocation.getArgument(1);
 			outputStream.write(contents);
 			return null;
-		}).when(sftpFileService).readFile(eq(JOURNALDATA_CSV), any(OutputStream.class));
+		}).when(sftpFileService).readFile(eq("inbound/" + JOURNALDATA_CSV), any(OutputStream.class));
 
-		service.stageFile(JOURNALDATA_CSV, target);
+		service.stageFile("inbound/" + JOURNALDATA_CSV, target);
 
 		assertArrayEquals(contents, Files.readAllBytes(target));
 		assertTrue(Files.notExists(target.resolveSibling(JOURNALDATA_CSV + ".part")));
@@ -79,11 +79,11 @@ public class SftpToLocalFileStagingServiceTest {
 		Path target = batchParameters.inputFileLocation().resolve(JOURNALDATA_CSV);
 		doThrow(new IllegalStateException("download failed"))
 				.when(sftpFileService)
-				.readFile(eq(JOURNALDATA_CSV), any(OutputStream.class));
+				.readFile(eq("inbound/" + JOURNALDATA_CSV), any(OutputStream.class));
 
 		IllegalStateException exception = assertThrows(
 				IllegalStateException.class,
-				() -> service.stageFile(JOURNALDATA_CSV, target));
+				() -> service.stageFile("inbound/" + JOURNALDATA_CSV, target));
 
 		assertThat(exception.getMessage(), containsString(JOURNALDATA_CSV));
 		assertTrue(Files.notExists(target.resolveSibling(JOURNALDATA_CSV + ".part")));
