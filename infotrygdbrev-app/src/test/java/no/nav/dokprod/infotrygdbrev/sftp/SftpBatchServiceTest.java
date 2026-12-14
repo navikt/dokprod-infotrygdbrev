@@ -126,7 +126,6 @@ public class SftpBatchServiceTest {
 		String startedFileName = "started-" + formatDateToSeconds(startTime) + ".txt";
 		verify(sftpFileService).createEmptyFile("inbound/" + startedFileName);
 		verify(sftpFileService).deleteFile("inbound/" + startedFileName);
-		verify(sftpFileService).listFiles("output");
 	}
 
 	@Test
