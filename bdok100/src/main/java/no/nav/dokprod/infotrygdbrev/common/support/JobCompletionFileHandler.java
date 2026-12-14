@@ -28,15 +28,20 @@ public class JobCompletionFileHandler implements JobExecutionListener {
 	private final PostRunFileTransfer fileTransfer;
 	private final LocalFileService localFileService;
 	private final DatabaseOutputService databaseOutputService;
+	private final String inputDirectory;
+	private final String outputDirectory;
 	private final String processedDirectory;
 	private final String failedDirectory;
 
 	public JobCompletionFileHandler(PostRunFileTransfer fileTransfer, LocalFileService localFileService,
 									DatabaseOutputService databaseOutputService,
+									String inputDirectory, String outputDirectory,
 									String processedDirectory, String failedDirectory) {
 		this.fileTransfer = fileTransfer;
 		this.localFileService = localFileService;
 		this.databaseOutputService = databaseOutputService;
+		this.inputDirectory = inputDirectory;
+		this.outputDirectory = outputDirectory;
 		this.processedDirectory = processedDirectory;
 		this.failedDirectory = failedDirectory;
 	}
@@ -96,13 +101,14 @@ public class JobCompletionFileHandler implements JobExecutionListener {
 
 	private void moveRemoteInputFiles(String timestampedFolder) {
 		List.of(JOURNALDATA_CSV, LINJEDATA_TXT, READY_FILE_NAME)
-			.forEach(fileName -> fileTransfer.moveFileIfExists(fileName, timestampedFolder + "/" + fileName));
+			.forEach(fileName -> fileTransfer.moveFileIfExists(
+				Path.of(inputDirectory, fileName).toString(), Path.of(timestampedFolder, fileName).toString()));
 	}
 
 	private void uploadDatabaseOutputFiles(long jobInstanceId, Date startTime) {
 		for (var type : databaseOutputService.filesForJob(jobInstanceId)) {
 			try (var content = databaseOutputService.openStream(jobInstanceId, type)) {
-				fileTransfer.uploadContent(content, type.filename(startTime));
+				fileTransfer.uploadContent(content, Path.of(outputDirectory, type.filename(startTime)).toString());
 			} catch (IOException e) {
 				throw new IllegalStateException("Failed to upload BDOK100 output " + type, e);
 			}

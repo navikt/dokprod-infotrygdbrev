@@ -20,6 +20,7 @@ public class SftpConfig {
 													  DokprodInfotrygdbrevProperties properties) {
 		var sftp = properties.sftp();
 		return new JobCompletionFileHandler(sftpFileService, localFileService, databaseOutputService,
+			sftp.remoteInputDirectory(), sftp.remoteOutputDirectory(),
 			sftp.remoteProcessedDirectory(), sftp.remoteFailedDirectory());
 	}
 

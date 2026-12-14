@@ -1,6 +1,5 @@
 package no.nav.dokprod.infotrygdbrev.sftp;
 
-import no.nav.dokprod.infotrygdbrev.bdok100.config.DokprodInfotrygdbrevProperties;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.RemoteReportWriter;
 import no.nav.dokprod.infotrygdbrev.common.support.PostRunFileTransfer;
 import org.apache.sshd.sftp.client.SftpClient;
@@ -23,14 +22,9 @@ import java.util.stream.Collectors;
 public class SftpFileService implements PostRunFileTransfer, RemoteReportWriter {
 
 	private final SftpRemoteFileTemplate remoteFileTemplate;
-	private final DokprodInfotrygdbrevProperties.SftpProperties sftpProperties;
 
-	public SftpFileService(
-			SftpRemoteFileTemplate remoteFileTemplate,
-			DokprodInfotrygdbrevProperties dokprodInfotrygdbrevProperties
-	) {
+	public SftpFileService(SftpRemoteFileTemplate remoteFileTemplate) {
 		this.remoteFileTemplate = remoteFileTemplate;
-		this.sftpProperties = dokprodInfotrygdbrevProperties.sftp();
 	}
 
 	public Set<String> listFiles(String directory) {
@@ -45,29 +39,28 @@ public class SftpFileService implements PostRunFileTransfer, RemoteReportWriter 
 			.collect(Collectors.toUnmodifiableSet());
 	}
 
-	public void readFile(String fileName, OutputStream outputStream) {
-		boolean read = remoteFileTemplate.get(remotePath(fileName), inputStream -> inputStream.transferTo(outputStream));
+	public void readFile(String remotePath, OutputStream outputStream) {
+		boolean read = remoteFileTemplate.get(remotePath, inputStream -> inputStream.transferTo(outputStream));
 		if (!read) {
-			throw new IllegalStateException("SFTP file not found: " + fileName);
+			throw new IllegalStateException("SFTP file not found: " + remotePath);
 		}
 	}
 
-	public void createEmptyFile(String fileName) {
+	public void createEmptyFile(String remotePath) {
 		remoteFileTemplate.execute(session -> {
-			session.write(InputStream.nullInputStream(), remotePath(fileName));
+			session.write(InputStream.nullInputStream(), remotePath);
 			return null;
 		});
 	}
 
-	public void deleteFile(String fileName) {
-		if (!remoteFileTemplate.remove(remotePath(fileName))) {
-			throw new IllegalStateException("SFTP file could not be deleted: " + fileName);
+	public void deleteFile(String remotePath) {
+		if (!remoteFileTemplate.remove(remotePath)) {
+			throw new IllegalStateException("SFTP file could not be deleted: " + remotePath);
 		}
 	}
 
 	@Override
-	public boolean moveFileIfExists(String sourceFileName, String targetPath) {
-		String sourcePath = remotePath(sourceFileName);
+	public boolean moveFileIfExists(String sourcePath, String targetPath) {
 		return remoteFileTemplate.execute(session -> {
 			if (!session.exists(sourcePath)) {
 				return false;
@@ -79,8 +72,7 @@ public class SftpFileService implements PostRunFileTransfer, RemoteReportWriter 
 	}
 
 	@Override
-	public void writeFile(String fileName, byte[] content) {
-		String targetPath = outputPath(fileName);
+	public void writeFile(String targetPath, byte[] content) {
 		remoteFileTemplate.execute(session -> {
 			ensureRemoteDirectories(session, parentDirectory(targetPath));
 			session.write(new ByteArrayInputStream(content), targetPath);
@@ -89,8 +81,7 @@ public class SftpFileService implements PostRunFileTransfer, RemoteReportWriter 
 	}
 
 	@Override
-	public void uploadContent(InputStream content, String fileName) {
-		String targetPath = outputPath(fileName);
+	public void uploadContent(InputStream content, String targetPath) {
 		remoteFileTemplate.execute(session -> {
 			ensureRemoteDirectories(session, parentDirectory(targetPath));
 			CountingInputStream countedContent = new CountingInputStream(content);
@@ -164,12 +155,4 @@ public class SftpFileService implements PostRunFileTransfer, RemoteReportWriter 
 		return remotePath.substring(0, lastSlash);
 	}
 
-	private String remotePath(String fileName) {
-		String remoteDirectory = sftpProperties.remoteInputDirectory();
-		return remoteDirectory.endsWith("/") ? remoteDirectory + fileName : remoteDirectory + "/" + fileName;
-	}
-
-	private String outputPath(String fileName) {
-		return Path.of(sftpProperties.remoteOutputDirectory()).resolve(fileName).toString();
-	}
 }

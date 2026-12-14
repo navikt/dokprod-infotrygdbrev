@@ -9,6 +9,7 @@ import static no.nav.dokprod.infotrygdbrev.bdok100.domain.code.DokumenttypeId._0
 import static no.nav.dokprod.infotrygdbrev.bdok100.domain.code.DokumenttypeId._000249;
 import static no.nav.dokprod.infotrygdbrev.bdok100.domain.code.GjelderType.ORGANISASJON;
 import static no.nav.dokprod.infotrygdbrev.bdok100.domain.code.GjelderType.PERSON;
+import static org.apache.commons.lang3.StringUtils.defaultIfBlank;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
 import com.google.common.collect.Lists;
@@ -111,8 +112,8 @@ public class ProduserIkkeRedigerbartDokumentXmlMapper {
 		if (linjedata.getAdressetype() == Adressetype.UTENLANDSK) {
 			UtenlandskPostadresse utenlandskPostadresse = new UtenlandskPostadresse();
 			utenlandskPostadresse.setAdresselinje1(linjedata.getAdresseLinje2());
-			utenlandskPostadresse.setAdresselinje2(linjedata.getAdresseLinje3());
-			utenlandskPostadresse.setAdresselinje3(linjedata.getAdresseLinje4());
+			utenlandskPostadresse.setAdresselinje2(defaultIfBlank(linjedata.getAdresseLinje3(), null));
+			utenlandskPostadresse.setAdresselinje3(defaultIfBlank(linjedata.getAdresseLinje4(), null));
 			final String land = linjedata.getLand();
 			final String iso3166Alpha2kode = Iso3611Alpha2.fromLand(land).orElse(UKJENT_LANDKODE_UTLAND);
 			if(iso3166Alpha2kode.equals(UKJENT_LANDKODE_UTLAND) && bdok100ArbTbl.getJournaldata().getFaktDistrKanal() == DistKanal.S) {
@@ -127,8 +128,8 @@ public class ProduserIkkeRedigerbartDokumentXmlMapper {
 		} else {
 			NorskPostadresse norskPostadresse = new NorskPostadresse();
 			norskPostadresse.setAdresselinje1(linjedata.getAdresseLinje2());
-			norskPostadresse.setAdresselinje2(linjedata.getAdresseLinje3());
-			norskPostadresse.setAdresselinje3(linjedata.getAdresseLinje4());
+			norskPostadresse.setAdresselinje2(defaultIfBlank(linjedata.getAdresseLinje3(), null));
+			norskPostadresse.setAdresselinje3(defaultIfBlank(linjedata.getAdresseLinje4(), null));
 			norskPostadresse.setPoststed(linjedata.getPoststed());
 			norskPostadresse.setPostnummer(linjedata.getPostnr());
 			norskPostadresse.setLand(LANDKODE_NORGE);

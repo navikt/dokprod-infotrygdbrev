@@ -1,5 +1,7 @@
 package no.nav.dokprod.infotrygdbrev.bdok100.support.mappers;
 
+import no.nav.dokprod.batch.bdok100.brevdata44.xml.jaxb2.gen.Brevdata;
+import no.nav.dokprod.infotrygdbrev.bdok100.config.Bdok100JmsConfig;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100ArbTbl;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.code.Adressetype;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.code.DistKanal;
@@ -16,6 +18,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
+import javax.xml.transform.stream.StreamResult;
+import java.io.StringWriter;
 import java.text.SimpleDateFormat;
 
 import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.FS_22;
@@ -42,7 +46,10 @@ import static no.nav.dokprod.infotrygdbrev.bdok100.support.Bdok100TestdataUtil.P
 import static no.nav.dokprod.infotrygdbrev.bdok100.support.Bdok100TestdataUtil.SAKSBEHAND_NAVN;
 import static no.nav.dokprod.infotrygdbrev.bdok100.support.mappers.ProduserIkkeRedigerbartDokumentXmlMapper.BDOK100_PREFIX;
 import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.Assert.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -98,6 +105,37 @@ public class ProduserIkkeRedigerbartDokumentXmlMapperTest {
 
 		assertThat((String)map.getBrevdata(), is("brevdata"));
 		verify(brevdataMapper).map(bdok100ArbTbl);
+	}
+
+	@Test
+	public void shouldOmitBlankOptionalAddressLinesFromXml() throws Exception {
+		when(brevdataMapper.map(any(Bdok100ArbTbl.class))).thenReturn(new Brevdata());
+		Bdok100ArbTbl row = createArbeidstabellRow();
+		row.setLinjedata(Bdok100TestdataUtil.createLinjedata().adresseLinje3("").adresseLinje4("   ").build());
+		ProduserIkkeRedigerbartDokument document = mapper.map(row);
+		NorskPostadresse address = (NorskPostadresse) document.getDokumentbestillingsinformasjon().getAdresse();
+		assertThat(address.getAdresselinje1(), is(ADRESSE_LINJE_2));
+		assertThat(address.getAdresselinje2(), nullValue());
+		assertThat(address.getAdresselinje3(), nullValue());
+
+		StringWriter xml = new StringWriter();
+		new Bdok100JmsConfig().bdok100WriterMarshaller().marshal(document, new StreamResult(xml));
+		assertThat(xml.toString(), not(containsString("adresselinje2")));
+		assertThat(xml.toString(), not(containsString("adresselinje3")));
+	}
+
+	@Test
+	public void shouldOmitBlankOptionalForeignAddressLines() {
+		when(brevdataMapper.map(any(Bdok100ArbTbl.class))).thenReturn(new Brevdata());
+		Bdok100ArbTbl row = createArbeidstabellRow();
+		row.setLinjedata(Bdok100TestdataUtil.createLinjedata()
+			.adressetype(Adressetype.UTENLANDSK).land("Portugal")
+			.adresseLinje3("  ").adresseLinje4("").build());
+
+		UtenlandskPostadresse address = (UtenlandskPostadresse) mapper.map(row)
+			.getDokumentbestillingsinformasjon().getAdresse();
+		assertThat(address.getAdresselinje2(), nullValue());
+		assertThat(address.getAdresselinje3(), nullValue());
 	}
 
 	@Test

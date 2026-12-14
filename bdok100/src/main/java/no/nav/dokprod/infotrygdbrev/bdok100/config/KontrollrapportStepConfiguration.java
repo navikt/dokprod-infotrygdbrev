@@ -4,6 +4,7 @@ import no.nav.brevogarkiv.batch.common.LogContextListener;
 import no.nav.brevogarkiv.batch.common.ProgressNotifier;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.KontrollrapportTasklet;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.RemoteReportWriter;
+import no.nav.dokprod.infotrygdbrev.bdok100.config.DokprodInfotrygdbrevProperties;
 import no.nav.dokprod.infotrygdbrev.bdok100.repo.Bdok100Repo;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.repository.JobRepository;
@@ -42,7 +43,8 @@ public class KontrollrapportStepConfiguration {
 
 	@Bean
 	@StepScope
-	public KontrollrapportTasklet kontrollrapportTasklet(Bdok100Repo repo, RemoteReportWriter remoteReportWriter) {
-		return new KontrollrapportTasklet(repo, remoteReportWriter);
+	public KontrollrapportTasklet kontrollrapportTasklet(Bdok100Repo repo, RemoteReportWriter remoteReportWriter,
+														 DokprodInfotrygdbrevProperties properties) {
+		return new KontrollrapportTasklet(repo, remoteReportWriter, properties.sftp().remoteOutputDirectory());
 	}
 }

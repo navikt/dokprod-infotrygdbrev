@@ -58,7 +58,7 @@ public class KontrollrapportTaskletTest {
 	@Before
 	public void setUp() {
 		Map<String, Object> map = Maps.newHashMap();
-		kontrollrapportTasklet = new KontrollrapportTasklet(repo, remoteReportWriter);
+		kontrollrapportTasklet = new KontrollrapportTasklet(repo, remoteReportWriter, "output");
 		LocalDateTime date = LocalDateTime.parse(DATE_STRING, format);
 		map.put(CommonBatchInputParameters.START_TIME_KEY, date.toDate());
 
@@ -84,7 +84,7 @@ public class KontrollrapportTaskletTest {
 		ArgumentCaptor<String> path = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<byte[]> bytes = ArgumentCaptor.forClass(byte[].class);
 		verify(remoteReportWriter).writeFile(path.capture(), bytes.capture());
-		assertThat(path.getValue(), startsWith("BDOK100_kontrollrapport_" + DATE_STRING));
+		assertThat(path.getValue(), startsWith("output/BDOK100_kontrollrapport_" + DATE_STRING));
 		String fileAsString = new String(bytes.getValue(), Bdok100Constants.BDOK100_OUTPUT_CHARSET);
 		assertThat(fileAsString, containsString("Antall dokumenter i linjeprintfil: 5"));
 		assertThat(fileAsString, containsString("Antall rader i journalføringsfil: 4"));
