@@ -56,9 +56,13 @@ import no.nav.dokprod.batch.bdok100.brevdata44.xml.jaxb2.gen.MottakerType;
 import no.nav.dokprod.batch.bdok100.brevdata44.xml.jaxb2.gen.MottakerTypeKode;
 import no.nav.dokprod.batch.bdok100.brevdata44.xml.jaxb2.gen.PostadresseType;
 import no.nav.dokprod.batch.bdok100.brevdata44.xml.jaxb2.gen.ReturadresseType;
+import no.nav.dokprod.infotrygdbrev.bdok100.config.Bdok100JmsConfig;
 import org.hamcrest.Matchers;
 import org.junit.Before;
 import org.junit.Test;
+
+import javax.xml.transform.stream.StreamResult;
+import java.io.StringWriter;
 
 import com.google.common.collect.Lists;
 
@@ -183,6 +187,21 @@ public class Brevdata4445MapperImplTest {
 
 		assertThat(brevdata.getFelles().getMottaker().getMottakerAdresse().getAdresselinje2(), nullValue());
 		assertThat(brevdata.getFelles().getMottaker().getMottakerAdresse().getAdresselinje3(), nullValue());
+	}
+
+	@Test
+	public void shouldOmitBlankOptionalAddressLines() throws Exception {
+		Brevdata brevdata = brevdataMapper.map(createArbeidstabellRow()
+			.linjedata(createLinjedata().adresseLinje3("").adresseLinje4("   ").build())
+			.build());
+
+		assertThat(brevdata.getFelles().getMottaker().getMottakerAdresse().getAdresselinje2(), nullValue());
+		assertThat(brevdata.getFelles().getMottaker().getMottakerAdresse().getAdresselinje3(), nullValue());
+
+		StringWriter xml = new StringWriter();
+		new Bdok100JmsConfig().bdok100WriterMarshaller().marshal(brevdata, new StreamResult(xml));
+		assertThat(xml.toString(), Matchers.not(Matchers.containsString("adresselinje2")));
+		assertThat(xml.toString(), Matchers.not(Matchers.containsString("adresselinje3")));
 	}
 
 	@Test
