@@ -29,7 +29,7 @@ import java.util.Date;
 public class AvviksrapportStepTest extends AbstractBdok100StepTest {
 
 	private static final Date START_TIME = LocalDate.parse("2016-01-01").toDate();
-	private static final String FILENAME = "BDOK100_avviksrapport_2016-01-01_00-00-00.txt";
+	private static final String FILENAME = "BDOK100_avviksrapport_2016-01-01.txt";
 
 	@Autowired
 	private Bdok100Repo repo;

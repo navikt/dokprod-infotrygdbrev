@@ -2,7 +2,6 @@ package no.nav.dokprod.infotrygdbrev.bdok100.support;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.startsWith;
 import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -84,7 +83,7 @@ public class KontrollrapportTaskletTest {
 		ArgumentCaptor<String> path = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<byte[]> bytes = ArgumentCaptor.forClass(byte[].class);
 		verify(remoteReportWriter).writeFile(path.capture(), bytes.capture());
-		assertThat(path.getValue(), startsWith("output/BDOK100_kontrollrapport_" + DATE_STRING));
+		assertThat(path.getValue(), is("output/BDOK100_kontrollrapport_2016-10-09.txt"));
 		String fileAsString = new String(bytes.getValue(), Bdok100Constants.BDOK100_OUTPUT_CHARSET);
 		assertThat(fileAsString, containsString("Antall dokumenter i linjeprintfil: 5"));
 		assertThat(fileAsString, containsString("Antall rader i journalføringsfil: 4"));

@@ -86,7 +86,7 @@ public class JobCompletionFileHandler implements JobExecutionListener {
 		Date startTime = (Date) jobExecution.getExecutionContext().get(START_TIME_KEY);
 		String timestampedFolder = Path.of(targetDirectory)
 			.resolve(jobExecution.getJobInstance().getJobName().toLowerCase()
-				+ "-" + Path.of(targetDirectory).getFileName() + "-" + FilenameHelper.formatDateToSeconds(startTime))
+				+ "-" + Path.of(targetDirectory).getFileName() + "-" + FilenameHelper.formatDate(startTime))
 			.toString();
 
 		uploadDatabaseOutputFiles(jobExecution.getJobInstance().getId(), startTime);

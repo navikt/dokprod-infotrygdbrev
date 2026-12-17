@@ -29,14 +29,14 @@ import static no.nav.brevogarkiv.batch.common.CommonBatchInputParameters.START_T
 import static no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants.BDOK100_OUTPUT_CHARSET;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.JOURNALDATA_CSV;
 import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.LINJEDATA_TXT;
-import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.formatDateToSeconds;
+import static no.nav.dokprod.infotrygdbrev.bdok100.FilenameHelper.getKontrollrapport;
 import static no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100Status.BEHANDLET;
 import static no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100Status.FEILET_GSAK;
 import static no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100Status.KAN_IKKE_BEHANDLES;
 import static no.nav.dokprod.infotrygdbrev.bdok100.support.mappers.ProduserIkkeRedigerbartDokumentXmlMapper.BDOK100_PREFIX;
 import static no.nav.dokprod.infotrygdbrev.consumer.mock.SakConsumerMock.SAK_ID;
 import static org.hamcrest.Matchers.hasSize;
-import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doAnswer;
@@ -396,8 +396,7 @@ public class Bdok100JobTest extends AbstractBdok100BatchTest {
 	private List<String> kontrollrapportLines(JobExecution jobExecution) {
 		ArgumentCaptor<byte[]> content = ArgumentCaptor.forClass(byte[].class);
 		verify(remoteReportWriter, atLeastOnce()).writeFile(
-			argThat(path -> path.startsWith("output/BDOK100_kontrollrapport_"
-				+ formatDateToSeconds((Date) jobExecution.getExecutionContext().get(START_TIME_KEY)))), content.capture());
+			eq("output/" + getKontrollrapport((Date) jobExecution.getExecutionContext().get(START_TIME_KEY))), content.capture());
 		return new String(content.getValue(), BDOK100_OUTPUT_CHARSET).lines().toList();
 	}
 
