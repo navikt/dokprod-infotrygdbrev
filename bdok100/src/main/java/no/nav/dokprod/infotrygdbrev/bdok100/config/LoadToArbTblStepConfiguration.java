@@ -8,6 +8,7 @@ import no.nav.dokprod.infotrygdbrev.bdok100.Bdok100Constants;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100ArbTbl;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.processors.BulkJournaldataProcessor;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.processors.BulkLinjedataProcessor;
+import no.nav.dokprod.infotrygdbrev.bdok100.support.readers.LfOnlyBufferedReader;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.readers.MultiLineItemReader;
 import no.nav.dokprod.infotrygdbrev.bdok100.support.to.UpdateArbTbl;
 import org.springframework.batch.core.configuration.annotation.StepScope;
@@ -32,6 +33,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import javax.sql.DataSource;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -107,7 +110,10 @@ public class LoadToArbTblStepConfiguration {
 	}
 
 	private SingleItemPeekableItemReader<String> readerPeek(final Resource currentLinjedata) {
-		return new SingleItemPeekableItemReader<>(createFlatFileReader(currentLinjedata)) {};
+		FlatFileItemReader<String> reader = createFlatFileReader(currentLinjedata);
+		reader.setBufferedReaderFactory((resource, encoding) ->
+			new LfOnlyBufferedReader(new InputStreamReader(resource.getInputStream(), Charset.forName(encoding))));
+		return new SingleItemPeekableItemReader<>(reader) {};
 	}
 
 	private FlatFileItemReader<String> createFlatFileReader(Resource currentLinjedata) {

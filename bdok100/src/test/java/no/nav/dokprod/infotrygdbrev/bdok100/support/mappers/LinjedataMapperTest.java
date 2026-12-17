@@ -5,26 +5,42 @@ import static no.nav.dokprod.infotrygdbrev.bdok100.support.Bdok100TestdataUtil.F
 import static no.nav.dokprod.infotrygdbrev.bdok100.support.Bdok100TestdataUtil.LINJEDATA_MED_BREVTEKST2;
 import static no.nav.dokprod.infotrygdbrev.bdok100.support.Bdok100TestdataUtil.LINJEDATA_MED_TOPPTEKST;
 import static no.nav.dokprod.infotrygdbrev.bdok100.support.Bdok100TestdataUtil.LINJEDATA_MED_TOPPTEKST_NORGE;
+import static no.nav.dokprod.infotrygdbrev.bdok100.support.Bdok100TestdataUtil.createArbeidstabellRow;
+import static no.nav.dokprod.infotrygdbrev.bdok100.support.Bdok100TestdataUtil.createNavKontor;
 import static no.nav.dokprod.infotrygdbrev.bdok100.support.Bdok100TestdataUtil.readLinjedataFile;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.core.Is.is;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThat;
 
 import com.google.common.base.Splitter;
 import com.google.common.collect.Lists;
+import no.nav.dokprod.batch.bdok100.brevdata44.xml.jaxb2.gen.Brevdata;
+import no.nav.dokprod.infotrygdbrev.bdok100.config.Bdok100JmsConfig;
+import no.nav.dokprod.infotrygdbrev.bdok100.config.LoadToArbTblStepConfiguration;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.Bdok100ArbTbl;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.Linjedata;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.code.Adressetype;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.code.Brevtype;
 import no.nav.dokprod.infotrygdbrev.bdok100.domain.code.Spraak;
+import no.nav.dokprod.infotrygdbrev.bdok100.support.readers.MultiLineItemReader;
+import no.nav.dokprod.infotrygdbrev.bdok100.support.to.NAVKontors;
+import no.nav.dokprod.infotrygdbrev.bdok100.support.to.VedleggsLister;
 import no.nav.dokprod.infotrygdbrev.common.support.BeanValidator;
+import no.nav.dok.meldinger.virksomhet.dokumentproduksjon.NorskPostadresse;
+import no.nav.dok.meldinger.virksomhet.dokumentproduksjon.ProduserIkkeRedigerbartDokument;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExpectedException;
+import org.springframework.batch.infrastructure.item.ExecutionContext;
+import org.springframework.core.io.ClassPathResource;
 
+import javax.xml.transform.stream.StreamResult;
+import java.io.StringWriter;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -225,6 +241,62 @@ public class LinjedataMapperTest {
 		assertThat(linjedata.getAdresseLinje4(), is("EKSTRA LINJE"));
 		assertThat(linjedata.getPoststed(), is("Oslo"));
 		assertThat(linjedata.getPostnr(), is("0001"));
+	}
+
+	@Test
+	public void shouldSuccesfullyMapAdresselinjerDespiteExcessiveCRchars() throws Exception {
+		MultiLineItemReader reader = new LoadToArbTblStepConfiguration().linjedataFileReader(
+			new ClassPathResource("bdok100/linjedata/med_adresse_for_mange_cr.crlf.txt"));
+		String record;
+		reader.open(new ExecutionContext());
+		try {
+			record = reader.read();
+			assertNotNull(record);
+			assertNull(reader.read());
+		} finally {
+			reader.close();
+		}
+
+		Bdok100ArbTbl bdok100ArbTbl = createArbeidstabellRow().build();
+		bdok100ArbTbl.setLineprintBrev(record);
+		mapper.map(bdok100ArbTbl);
+		Linjedata linjedata = bdok100ArbTbl.getLinjedata();
+
+		assertThat(linjedata.getAdresseLinje1(), is("TEST TESTESEN"));
+		assertThat(linjedata.getAdresseLinje2(), is("EKSTRA LINJE"));
+		assertThat(linjedata.getAdresseLinje3(), nullValue());
+		assertThat(linjedata.getAdresseLinje4(), nullValue());
+		assertThat(linjedata.getPoststed(), is("TESTBY"));
+		assertThat(linjedata.getPostnr(), is("5000"));
+
+		NAVKontors navKontors = new NAVKontors();
+		navKontors.add(createNavKontor().tkNr(linjedata.getTknr2()).build());
+		Brevdata4445MapperImpl brevdataMapper = new Brevdata4445MapperImpl();
+		brevdataMapper.setNavKontors(navKontors);
+		brevdataMapper.setVedleggs(new VedleggsLister());
+		ProduserIkkeRedigerbartDokumentXmlMapper xmlMapper = new ProduserIkkeRedigerbartDokumentXmlMapper();
+		xmlMapper.setBrevdataMapper(brevdataMapper);
+		ProduserIkkeRedigerbartDokument document = xmlMapper.map(bdok100ArbTbl);
+
+		NorskPostadresse address = (NorskPostadresse) document.getDokumentbestillingsinformasjon().getAdresse();
+		assertThat(address.getAdresselinje1(), is("EKSTRA LINJE"));
+		assertThat(address.getAdresselinje2(), nullValue());
+		assertThat(address.getPostnummer(), is("5000"));
+		assertThat(address.getPoststed(), is("TESTBY"));
+		Brevdata brevdata = (Brevdata) document.getBrevdata();
+		assertThat(brevdata.getFelles().getMottaker().getMottakerAdresse().getAdresselinje1(), is("EKSTRA LINJE"));
+		assertThat(brevdata.getFelles().getMottaker().getMottakerAdresse().getAdresselinje2(), nullValue());
+		assertThat(brevdata.getFag().getBrevinnholdListe().getBrevinnholds().get(0).getBrevtekst(),
+			is(bdok100ArbTbl.getBrevtekster().get(0).getInnhold()));
+
+		StringWriter xml = new StringWriter();
+		new Bdok100JmsConfig().bdok100WriterMarshaller().marshal(document, new StreamResult(xml));
+		assertThat(xml.toString(), containsString("brevdata"));
+		assertThat(xml.toString(), containsString("EKSTRA LINJE"));
+		assertThat(xml.toString(), containsString("5000"));
+		assertThat(xml.toString(), containsString("TESTBY"));
+		assertThat(xml.toString(), not(containsString("adresselinje2")));
+		assertThat(xml.toString(), not(containsString("adresselinje3")));
 	}
 
 	@Test
