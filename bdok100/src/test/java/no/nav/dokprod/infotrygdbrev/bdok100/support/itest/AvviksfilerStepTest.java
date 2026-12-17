@@ -30,8 +30,8 @@ import java.util.Date;
 public class AvviksfilerStepTest extends AbstractBdok100StepTest {
 
 	private static final Date START_TIME = LocalDate.parse("2016-01-01").toDate();
-	private static final String LPF_FILENAME = "BDOK100_avvik_LPF_2016-01-01_00-00-00.txt";
-	private static final String JFF_FILENAME = "BDOK100_avvik_JFF_2016-01-01_00-00-00.txt";
+	private static final String LPF_FILENAME = "BDOK100_avvik_LPF_2016-01-01.txt";
+	private static final String JFF_FILENAME = "BDOK100_avvik_JFF_2016-01-01.txt";
 	private static final String READ_LINJEDATA_FILE = readLinjedataFile(LINJEDATA_MED_TOPPTEKST);
 	private static final String JOURNALDATA = "ODIQ210102100001,INFOT_UT,0106B01,IT01,FOS,0106,ABC123,Ukjent,FS,2010-10-21,11111111111,PERSON,Innhold,11111111111,TESTESEN,,U,B,FO03,,S,T,F,2010-10-05,2010-10-21";
 	private static final String STEP_NAME = "createAvviksfilerStep";

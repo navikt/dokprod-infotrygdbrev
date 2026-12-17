@@ -6,7 +6,7 @@ import static no.nav.dokprod.infotrygdbrev.support.StrUtils.createRandomId;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.junit.Assert.assertThat;
-import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 import java.util.Date;
@@ -36,7 +36,7 @@ import org.springframework.batch.infrastructure.item.ExecutionContext;
 public class CreateKontrollrapportStepTest extends AbstractBdok100StepTest {
 
 	private static final Date START_TIME = LocalDate.parse("2016-01-01").toDate();
-	private static final String FILENAME_START = "BDOK100_kontrollrapport_2016-01-01_00-00-00";
+	private static final String FILENAME = "BDOK100_kontrollrapport_2016-01-01.txt";
 
 	@Autowired
 	private Bdok100Repo repo;
@@ -133,7 +133,7 @@ public class CreateKontrollrapportStepTest extends AbstractBdok100StepTest {
 		assertThat(jobExecution.getExitStatus(), is(ExitStatus.COMPLETED));
 
 		ArgumentCaptor<byte[]> content = ArgumentCaptor.forClass(byte[].class);
-		verify(remoteReportWriter).writeFile(argThat(path -> path.startsWith("output/" + FILENAME_START)), content.capture());
+		verify(remoteReportWriter).writeFile(eq("output/" + FILENAME), content.capture());
 		String outputFileAsString = new String(content.getValue(), Bdok100Constants.BDOK100_OUTPUT_CHARSET);
 		assertThat(outputFileAsString, containsString("Antall dokumenter i linjeprintfil: 7"));
 		assertThat(outputFileAsString, containsString("Antall rader i journalføringsfil: 0"));

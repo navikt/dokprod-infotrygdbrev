@@ -17,15 +17,15 @@ public final class Bdok100Constants {
 
 	public static final String STATIC_INPUT_FILE_LOCATION_KEY = "staticInputFileLocation";
 
-	public static final String BDOK100_KONTROLLRAPPORT_FILENAME_FORMAT = "BDOK100_kontrollrapport_%s_%s.txt";
+	public static final String BDOK100_KONTROLLRAPPORT_FILENAME_FORMAT = "BDOK100_kontrollrapport_%s.txt";
 
 	public static final String BDOK100_AVVIK_LPF_FILENAME_FORMAT = "BDOK100_avvik_LPF_%s.txt";
 	public static final String BDOK100_AVVIK_JFF_FILENAME_FORMAT = "BDOK100_avvik_JFF_%s.txt";
 	public static final String BDOK100_AVVIKSRAPPORT_FILENAME_FORMAT = "BDOK100_avviksrapport_%s.txt";
 
 	public static final String CRLF = "\r\n";
-	public static final String FILE_DATE_FORMAT = "yyyy-MM-dd_HH-mm-ss";
-	public static final String FILE_DATE_FORMAT_MS = FILE_DATE_FORMAT + "-SSS";
+	public static final String FILE_DATE_ONLY_FORMAT = "yyyy-MM-dd";
+	public static final String FILE_DATE_FORMAT = FILE_DATE_ONLY_FORMAT + "_HH-mm-ss";
 
 	public static final String INFOTRYGD_BREVKODE_PAGE = "XXXXX_YY";
 	public static final String POSTNR_FALLBACK = "0000";
