@@ -148,7 +148,7 @@ public class Brevdata4445MapperImpl implements BrevdataMapper {
 		mottaker.setMottakerTypeKode(mottakerType);
 		mottaker.setMottakerNavn(linjedata.getAdresseLinje1());
 		MottakerAdresseType adresse = new MottakerAdresseType();
-		adresse.setAdresselinje1(linjedata.getAdresseLinje2());
+		adresse.setAdresselinje1(StringUtils.defaultIfBlank(linjedata.getAdresseLinje2(), null));
 		adresse.setAdresselinje2(StringUtils.defaultIfBlank(linjedata.getAdresseLinje3(), null));
 		adresse.setAdresselinje3(StringUtils.defaultIfBlank(linjedata.getAdresseLinje4(), null));
 		if (linjedata.getAdressetype() == Adressetype.NORSK) {

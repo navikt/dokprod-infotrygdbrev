@@ -300,6 +300,38 @@ public class LinjedataMapperTest {
 	}
 
 	@Test
+	public void shouldOmitEmptyFirstAddressLineWhenStreetFollowsBlankLine() throws Exception {
+		String original = readLinjedataFile("med_brevtekst2.crlf.txt");
+		String address = " TEST TESTESEN\r\n Testeveien 18\r\n 0001 Oslo";
+		assertThat(original, containsString(address));
+		Bdok100ArbTbl row = createArbeidstabellRow().build();
+		row.setLineprintBrev(original.replace(address, " TEST TESTESEN\r\n\r\n EKSTRA LINJESKIFT VEI 123\r\n 0001 OSLO"));
+		mapper.map(row);
+		Linjedata linjedata = row.getLinjedata();
+		assertThat(linjedata.getAdresseLinje1(), is("TEST TESTESEN"));
+		assertThat(linjedata.getAdresseLinje2(), is(""));
+		assertThat(linjedata.getAdresseLinje3(), is("EKSTRA LINJESKIFT VEI 123"));
+		assertThat(linjedata.getPostnr(), is("0001"));
+		assertThat(linjedata.getPoststed(), is("OSLO"));
+
+		NAVKontors navKontors = new NAVKontors();
+		navKontors.add(createNavKontor().tkNr(linjedata.getTknr2()).build());
+		Brevdata4445MapperImpl brevdataMapper = new Brevdata4445MapperImpl();
+		brevdataMapper.setNavKontors(navKontors);
+		brevdataMapper.setVedleggs(new VedleggsLister());
+		ProduserIkkeRedigerbartDokumentXmlMapper xmlMapper = new ProduserIkkeRedigerbartDokumentXmlMapper();
+		xmlMapper.setBrevdataMapper(brevdataMapper);
+		ProduserIkkeRedigerbartDokument document = xmlMapper.map(row);
+
+		StringWriter xml = new StringWriter();
+		new Bdok100JmsConfig().bdok100WriterMarshaller().marshal(document, new StreamResult(xml));
+		assertThat(xml.toString(), not(containsString("<adresselinje1></adresselinje1>")));
+		assertThat(xml.toString(), containsString("EKSTRA LINJESKIFT VEI 123"));
+		assertThat(xml.toString(), containsString("0001"));
+		assertThat(xml.toString(), containsString("OSLO"));
+	}
+
+	@Test
 	public void shouldMapWithOtherDateFormatAndStartOnLine10() throws Exception {
 		Bdok100ArbTbl bdok100ArbTbl = mapper.map(Bdok100ArbTbl.builder()
 				.lineprintBrev(readLinjedataFile("annet_dato_format.crlf.txt")).build());
