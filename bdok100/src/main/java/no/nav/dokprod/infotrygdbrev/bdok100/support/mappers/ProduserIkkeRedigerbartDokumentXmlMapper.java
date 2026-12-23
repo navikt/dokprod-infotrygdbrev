@@ -127,7 +127,7 @@ public class ProduserIkkeRedigerbartDokumentXmlMapper {
 			adresse = utenlandskPostadresse;
 		} else {
 			NorskPostadresse norskPostadresse = new NorskPostadresse();
-			norskPostadresse.setAdresselinje1(linjedata.getAdresseLinje2());
+			norskPostadresse.setAdresselinje1(defaultIfBlank(linjedata.getAdresseLinje2(), null));
 			norskPostadresse.setAdresselinje2(defaultIfBlank(linjedata.getAdresseLinje3(), null));
 			norskPostadresse.setAdresselinje3(defaultIfBlank(linjedata.getAdresseLinje4(), null));
 			norskPostadresse.setPoststed(linjedata.getPoststed());
