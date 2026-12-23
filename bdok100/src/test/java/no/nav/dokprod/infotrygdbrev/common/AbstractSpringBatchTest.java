@@ -14,6 +14,7 @@ import org.springframework.batch.infrastructure.item.ExecutionContext;
 import org.springframework.batch.test.JobLauncherTestUtils;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionCallbackWithoutResult;
@@ -25,7 +26,8 @@ import java.util.Date;
 import java.util.concurrent.atomic.AtomicLong;
 
 @RunWith(SpringJUnit4ClassRunner.class)
-@SpringBootTest(classes = {BatchTestConfig.class})
+@SpringBootTest
+@ContextConfiguration(classes = BatchTestConfig.class)
 @ActiveProfiles("itest")
 public abstract class AbstractSpringBatchTest extends JobLauncherTestUtils {
 
